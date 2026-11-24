@@ -1,61 +1,75 @@
-# Architecture SmartFiles
-
-## Version livrée
+# Architecture - version 0.3
 
 ```mermaid
 flowchart LR
-  UI[Dashboard HTML / CSS / JS] -->|POST /scan JSON| HTTP[Blueprint Flask]
-  HTTP --> ACL[Validation des racines]
-  ACL --> SCAN[Scanner de métadonnées]
-  SCAN -->|lecture seule| FS[Dossier local autorisé]
-  SCAN --> REPORT[Rapport JSON]
-  REPORT --> UI
+  Browser[Navigateur] --> ST[Serveur Streamlit :8501]
+  ST -->|HTTP + jeton JWT| API[API Flask :5000]
+  HTML[Ancien client HTML] --> API
+  API --> Rights[Identité + propriétaire + racine]
+  Rights --> Jobs[JobRunner : une tâche active]
+  Jobs --> Scanner[Scanner de métadonnées]
+  Scanner -->|lecture seule| Disk[Dossier source]
+  API --> DB[(SQLite)]
+  Jobs --> DB
+  ST -->|GET jobs/id toutes les 2 s| API
 ```
 
-`app.py` expose l'application. `smartfiles.create_app()` charge la configuration et assemble
-les routes ; la fabrique permet d'injecter une racine temporaire dans chaque test.
-`routes.py` traduit HTTP en appels métier. `safety.py` valide les chemins absolus résolus,
-refuse liens et jonctions et vérifie l'appartenance avec `Path.is_relative_to`, sans comparaison
-naïve de préfixes. `scanner.py` parcourt les fichiers et produit un rapport sérialisable.
-Les templates et ressources statiques appartiennent au package web.
+Le serveur Streamlit appelle Flask via `frontend/client.py`. Il ne lit ni SQLite, ni les fichiers
+source, ni le secret JWT. Le jeton vit dans `st.session_state`, propre à une session, jamais dans
+un cache partagé. Rechargement : nouvelle connexion ; déconnexion : révocation et effacement
+du rapport local. Une erreur 401 ferme la session. Les appels HTTP ont des délais et ne suivent
+pas les redirections. L’URL API provient de la configuration serveur.
 
-## Données et limites
+`create_app()` configure les extensions sans créer de tables ni démarrer l’exécuteur.
+Alembic applique des migrations additives. Les commandes de migration ne marquent donc pas
+les travaux d’un serveur actif comme interrompus.
 
-Aucune base de données à ce stade. Le rapport n'est gardé que dans la page et la requête.
-Taille et dates viennent du système ; aucune date de création n'est inventée à partir de ctime.
-La date d'accès dépend de la politique du système et ne prouve pas qu'un fichier a été lu.
-Les chemins de fichiers sont relatifs au dossier analysé dans la réponse ; la racine reste absolue.
-Les catégories sont déduites des extensions, pas du contenu.
-Le scanner est synchrone et conserve au plus MAX_FILES résultats. Il peut donc bloquer sur un
-stockage lent ; pagination, budget temporel et tâche asynchrone restent à ajouter.
-Les erreurs d'accès sont signalées (100 avertissements maximum) ; le résultat peut être incomplet.
+Modèles : `User` possède des `Library` ; chaque bibliothèque a des `Job` et des `Scan`.
+Un job réussi référence un scan. `retry_of` relie une relance à son ancienne tentative.
+`RevokedToken` conserve la révocation jusqu’à expiration. Les anciens scans restent consultables.
 
-## Sécurité locale
+## Cycle d’une tâche
 
-Écoute sur loopback par défaut, aucune action d'écriture et aucun appel IA.
-Les noms sont affichés avec `textContent`, jamais comme HTML provenant du disque.
-Les requêtes invalides ont des erreurs JSON ; aucun CORS n'est activé.
-Le service n'a pas d'authentification : toute personne ayant accès au service peut consulter
-les racines et les métadonnées autorisées. Ne pas le publier.
-La validation et le parcours ne sont pas atomiques : un processus local hostile pourrait remplacer
-un fichier par un lien pendant le scan (TOCTOU). Utiliser un dossier de confiance stable ;
-le montage Docker en lecture seule limite les écritures depuis le conteneur, pas depuis l'hôte.
+```mermaid
+stateDiagram-v2
+  [*] --> queued: POST accepté (202)
+  queued --> running: exécuteur disponible
+  running --> completed: scan + statut validés ensemble
+  running --> failed: erreur ou délai
+  running --> cancelled: demande utilisateur
+  queued --> interrupted: arrêt serveur détecté
+  running --> interrupted: arrêt serveur détecté
+  failed --> queued: nouvelle tentative explicite
+  cancelled --> queued: nouvelle tentative explicite
+  interrupted --> queued: nouvelle tentative explicite
+```
 
-## Architecture cible
+Les flèches de relance créent un **nouvel identifiant**, sans réécrire l’ancienne tentative.
+Pas de file illimitée : un mutex protège l’admission et `ThreadPoolExecutor(max_workers=1)` exécute
+le travail. Une seconde demande reçoit 409, sans détails sur le propriétaire du travail actif.
+Un verrou de fichier par base empêche un second processus d’exécuter des tâches sur la même base.
 
-La phase 2 ajoutera un routeur Groq/Ollama et des recommandations en streaming. Les fournisseurs
-seront interchangeables et le contexte sera limité aux métadonnées après consentement cloud.
-Le modèle ne disposera d'aucun accès direct aux opérations disque.
-La phase 3 ajoutera des plans validés côté serveur, expirables et liés à un instantané du scan :
-prévisualisation → confirmation explicite → revalidation → exécution → journal durable.
-Suppression vers une corbeille privée, jamais définitive par défaut ; collisions refusées,
-extensions protégées et annulation testée avant d'activer les actions.
+Au premier accès aux jobs après démarrage, l’exécuteur acquiert ce verrou et marque les anciennes
+tâches queued/running `interrupted`. Aucune relance automatique. Un second serveur reçoit 503.
+Le contexte Flask et la session SQLAlchemy sont propres au thread de travail. Les transactions
+de progression sont courtes (au plus une toutes les 150 ms). Le total étant inconnu pendant
+le parcours, l’interface montre un compteur, pas un pourcentage inventé.
 
-## Décisions
+La demande d’annulation est persistée. Le worker la vérifie aux points de contrôle et avant
+la transaction finale. La création du scan et le statut completed sont atomiques ; une tâche
+annulée n’enregistre pas de résultat partiel. La limite de fichiers/entrées produit au contraire
+un inventaire partiel explicitement signalé. La limite de durée produit un échec sans scan.
 
-- Flask + JavaScript natif : suit le TP et réduit les composants à déployer.
-- Package `smartfiles/` plutôt que modules génériques `src/` : imports explicites et fabrique testable.
-- Python >=3.11 : compatible avec l'installation locale ; 3.12 recommandé. Les dépendances non
-  utilisées (SDK IA, Pillow) seront ajoutées avec leurs fonctionnalités.
-- CSS local : aucun CDN requis pour la démo, pas de dépendance réseau au chargement.
-- uv + lock : un environnement partagé entre développement et CI ; Docker exclut les outils dev.
+## Frontières et limites
+
+Les racines `.env` limitent l’installation ; les bibliothèques limitent chaque compte. Les deux
+contrôles se cumulent, y compris au démarrage du travail. Liens/jonctions et dossiers techniques
+sont exclus. Le parcours reste exposé au remplacement hostile de chemins par un processus local
+pendant la lecture (TOCTOU). Les limites de temps et l’annulation n’interrompent pas un appel disque
+bloqué. L’exécuteur ne constitue pas un ordonnanceur distribué ; SQLite et un seul processus API
+conviennent au périmètre local de cette phase.
+
+Les rapports sont des instantanés JSON, non chiffrés au repos. `.env` et `instance/` sont exclus de Git.
+Les mots de passe sont hachés ; le JWT expire après 30 minutes. La limitation des tentatives de
+connexion, les quotas, HTTPS et la rétention restent nécessaires avant un hébergement public.
+La lecture des métadonnées ne décrit pas le contenu : l’adaptateur IA arrive en phase 3.

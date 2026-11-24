@@ -1,34 +1,22 @@
-"""Adaptateurs HTTP : validation, appel métier, réponse JSON."""
+"""Pages publiques sans données personnelles ; API métier séparée."""
 
-from flask import Blueprint, current_app, jsonify, render_template, request
-
-from .safety import allowed_folder
-from .scanner import analyze
+from flask import Blueprint, jsonify, render_template
 
 bp = Blueprint("main", __name__)
 
 
 @bp.get("/")
 def index():
-    return render_template("index.html", roots=current_app.config["ALLOWED_ROOTS"])
+    return render_template("index.html")
 
 
 @bp.get("/health")
 def health():
-    return jsonify(status="ok", version="0.1.0")
+    return jsonify(status="ok", version="0.3.0")
 
 
 @bp.post("/scan")
-def scan():
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return jsonify(error="Un objet JSON est requis."), 400
-    try:
-        folder = allowed_folder(data.get("path"), current_app.config["ALLOWED_ROOTS"])
-        return jsonify(analyze(folder, current_app.config["MAX_FILES"]))
-    except PermissionError:
-        return jsonify(error="Accès refusé : dossier non autorisé ou inaccessible."), 403
-    except (ValueError, FileNotFoundError, NotADirectoryError):
-        return jsonify(error="Chemin invalide : utilisez un dossier absolu existant."), 400
-    except OSError:
-        return jsonify(error="Impossible de lire ce dossier."), 400
+def legacy_scan():
+    return jsonify(
+        error="Cette route est retirée. Connectez-vous et sélectionnez une bibliothèque."
+    ), 410

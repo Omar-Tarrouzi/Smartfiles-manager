@@ -1,10 +1,17 @@
 FROM python:3.12-slim
 WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1
 COPY pyproject.toml uv.lock ./
 RUN pip install --no-cache-dir uv && uv sync --frozen --no-dev
-COPY app.py ./
+COPY app.py streamlit_app.py ./
+COPY frontend ./frontend
+COPY .streamlit ./.streamlit
 COPY smartfiles ./smartfiles
+COPY migrations ./migrations
+COPY scripts ./scripts
 COPY demo ./demo
+RUN mkdir -p /state && chown 10001:10001 /state
 USER 10001:10001
-EXPOSE 5000
+ENV SMARTFILES_INSTANCE_PATH=/state
+EXPOSE 5000 8501
 CMD [".venv/bin/waitress-serve", "--host=0.0.0.0", "--port=5000", "app:app"]

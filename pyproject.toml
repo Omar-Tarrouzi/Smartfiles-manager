@@ -1,10 +1,20 @@
 [project]
 name = "smartfiles"
-version = "0.1.0"
+version = "0.3.0"
 description = "Assistant local de gestion de stockage — fondations"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["Flask>=3.1,<4", "python-dotenv>=1.0,<2", "waitress>=3,<4"]
+dependencies = [
+    "filelock>=3.20,<4",
+    "requests>=2.32,<3",
+    "streamlit>=1.50,<2",
+    "Flask>=3.1,<4",
+    "flask-jwt-extended>=4.7,<5",
+    "flask-migrate>=4,<5",
+    "flask-sqlalchemy>=3.1,<4",
+    "python-dotenv>=1.0,<2",
+    "waitress>=3,<4",
+]
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "ruff>=0.9,<1"]

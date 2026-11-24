@@ -1,33 +1,11 @@
-# Commits préparés
+# Historique des commits
 
-Le dépôt local utilise `main` et le remote `origin` vers le dépôt GitHub fourni.
-Aucun commit ni push n'est effectué par l'initialisation. Vérifier d'abord `git status`.
-Ces lots permettent de relire chaque responsabilité ; exécuter depuis la racine du projet.
+Les trois commits initiaux posent les fondations du projet : bd555bb (application),
+7533f4f (CI et Docker), fd23e48 (documentation et aide-mémoire du cours).
 
-## 1 — socle et scanner
+La version 0.3 regroupe les phases 1 et 2. Elle ajoute les comptes, les bibliothèques
+privées, les migrations SQLite, l’historique, le client Streamlit, les tâches
+en arrière-plan et les guides de pratique.
 
-```powershell
-git add .gitignore .gitattributes .env.example pyproject.toml uv.lock app.py smartfiles demo tests
-git diff --cached --stat
-git commit -m "feat: initialize Flask app with safe read-only folder analysis"
-```
-
-## 2 — déploiement et contrôles
-
-```powershell
-git add Dockerfile compose.yaml .dockerignore .github
-git diff --cached --stat
-git commit -m "ci: add cross-platform checks and local Docker setup"
-```
-
-## 3 — documentation
-
-```powershell
-git add README.md SPECIFICATION.md docs CHANGELOG.md
-git diff --cached --stat
-git commit -m "docs: explain architecture setup API and implementation roadmap"
-```
-
-Après validation des trois lots : `git log --oneline`, `git status`, puis
-`git push -u origin main` si vous souhaitez les publier. Les workflows GitHub ne tourneront
-qu'après publication ; ne pas présenter leur configuration comme des tests déjà exécutés.
+Le dépôt de publication est [Smartfiles-manager](https://github.com/Omar-Tarrouzi/Smartfiles-manager).
+Voir [VALIDATION.md](VALIDATION.md) pour les contrôles exécutés sur cette version.

@@ -20,18 +20,32 @@ CATEGORIES = {
 }
 
 
-def analyze(folder: Path, max_files=10000):
+def analyze(folder: Path, max_files=10000, *, checkpoint=None, max_entries=100000):
     files, warnings = [], []
     categories = defaultdict(lambda: {"count": 0, "size_bytes": 0})
     truncated = False
+    entries = 0
+
+    def visit():
+        nonlocal entries
+        entries += 1
+        if checkpoint:
+            checkpoint(len(files))
+        return entries <= max_entries
 
     def on_error(error):
         if len(warnings) < 100:
             warnings.append(f"Dossier inaccessible : {error.filename}")
 
     for base, dirs, names in os.walk(folder, followlinks=False, onerror=on_error):
+        if not visit():
+            truncated = True
+            break
         safe_dirs = []
         for name in sorted(dirs):
+            if not visit():
+                truncated = True
+                break
             try:
                 if (
                     name not in IGNORED
@@ -42,7 +56,12 @@ def analyze(folder: Path, max_files=10000):
             except OSError as error:
                 on_error(error)
         dirs[:] = safe_dirs
+        if truncated:
+            break
         for name in sorted(names):
+            if not visit():
+                truncated = True
+                break
             if name.startswith("."):
                 continue
             path = Path(base) / name

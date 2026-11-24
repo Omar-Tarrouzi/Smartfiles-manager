@@ -3,8 +3,37 @@ services:
     build: .
     ports: ["127.0.0.1:5000:5000"]
     environment:
+      SMARTFILES_JWT_SECRET: ${SMARTFILES_JWT_SECRET:?Run scripts/init_local.py first}
       SMARTFILES_ALLOWED_ROOTS: '["/data"]'
+      SMARTFILES_INSTANCE_PATH: /state
+      SMARTFILES_TRUSTED_HOSTS: '["localhost", "127.0.0.1", "smartfiles"]'
     volumes:
       - ./demo:/data:ro
+      - smartfiles_state:/state
     read_only: true
     tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    command: >-
+      sh -c ".venv/bin/flask --app app db upgrade &&
+      exec .venv/bin/waitress-serve --host=0.0.0.0 --port=5000 app:app"
+  studio:
+    build: .
+    ports: ["127.0.0.1:8501:8501"]
+    environment:
+      SMARTFILES_API_URL: http://smartfiles:5000
+    depends_on:
+      smartfiles:
+        condition: service_healthy
+    read_only: true
+    tmpfs: [/tmp]
+    command: >-
+      .venv/bin/streamlit run streamlit_app.py
+      --server.address=0.0.0.0 --server.port=8501 --server.headless=true
+      --server.fileWatcherType=none --browser.gatherUsageStats=false
+volumes:
+  smartfiles_state:
