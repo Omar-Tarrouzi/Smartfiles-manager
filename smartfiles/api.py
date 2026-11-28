@@ -5,7 +5,7 @@ from flask_jwt_extended import current_user, jwt_required
 
 from .extensions import db
 from .jobs import ACTIVE, WorkerBusy, WorkerUnavailable
-from .models import Job, Library, Scan
+from .models import Job, Library, Scan, utc_text
 from .safety import allowed_folder
 
 bp = Blueprint("api", __name__, url_prefix="/api/v1")
@@ -34,7 +34,7 @@ def owned_job(job_id):
     ).first()
 
 
-def enqueue(library, retry_of=None):
+def enqueue(library, retry_of=None, *, mode="inventory"):
     if request.get_json(silent=True) != {}:
         return jsonify(
             error="Envoyez un objet JSON vide ; le dossier est configuré sur le serveur."
@@ -43,7 +43,7 @@ def enqueue(library, retry_of=None):
         allowed_folder(library.root_path, current_app.config["ALLOWED_ROOTS"])
     except (ValueError, OSError):
         return jsonify(error="Bibliothèque inaccessible ou non autorisée."), 403
-    payload = current_app.extensions["job_runner"].submit(library, retry_of)
+    payload = current_app.extensions["job_runner"].submit(library, retry_of, mode=mode)
     response = jsonify(payload)
     response.status_code = 202
     response.headers["Location"] = f"/api/v1/jobs/{payload['id']}"
@@ -68,6 +68,15 @@ def create_job(library_id):
     if not library:
         return jsonify(error="Bibliothèque introuvable."), 404
     return enqueue(library)
+
+
+@bp.post("/libraries/<int:library_id>/vision-jobs")
+@jwt_required()
+def create_vision_job(library_id):
+    library = owned_library(library_id)
+    if not library:
+        return jsonify(error="Bibliothèque introuvable."), 404
+    return enqueue(library, mode="vision")
 
 
 @bp.get("/jobs")
@@ -124,17 +133,21 @@ def retry_job(job_id):
     job, library = row
     if job.state not in ("failed", "interrupted", "cancelled"):
         return jsonify(error="Seule une tâche arrêtée sans résultat peut être relancée."), 409
-    return enqueue(library, retry_of=job.id)
+    return enqueue(library, retry_of=job.id, mode=job.mode)
+
+
+def owned_scan(scan_id):
+    return db.session.execute(
+        db.select(Scan, Library)
+        .join(Library, Scan.library_id == Library.id)
+        .where(Scan.id == scan_id, Library.owner_id == current_user.id)
+    ).first()
 
 
 @bp.get("/scans/<int:scan_id>")
 @jwt_required()
 def scan_detail(scan_id):
-    row = db.session.execute(
-        db.select(Scan, Library)
-        .join(Library, Scan.library_id == Library.id)
-        .where(Scan.id == scan_id, Library.owner_id == current_user.id)
-    ).first()
+    row = owned_scan(scan_id)
     if not row:
         return jsonify(error="Analyse introuvable."), 404
     scan, library = row

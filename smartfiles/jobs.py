@@ -11,12 +11,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from filelock import FileLock, Timeout
+from smartfiles_ai import VisionError
 from sqlalchemy.exc import SQLAlchemyError
 
 from .extensions import db
 from .models import Job, Library, Scan
 from .safety import allowed_folder
 from .scanner import analyze
+from .vision import describe_inventory, latest_vision
 
 ACTIVE = ("queued", "running")
 
@@ -81,14 +83,14 @@ class JobRunner:
                     lock.release()
                     raise
 
-    def submit(self, library, retry_of=None):
+    def submit(self, library, retry_of=None, *, mode="inventory"):
         self.ensure_started()
         with self.mutex:
             if self.stopping.is_set():
                 raise WorkerUnavailable
             if self.future and not self.future.done():
                 raise WorkerBusy
-            job = Job(library_id=library.id, retry_of=retry_of)
+            job = Job(library_id=library.id, retry_of=retry_of, mode=mode)
             db.session.add(job)
             db.session.flush()
             payload = job.public(library)
@@ -102,13 +104,18 @@ class JobRunner:
             start = time.monotonic()
             last_check = 0.0
 
-            def checkpoint(count, force=False):
+            def remaining():
+                seconds = timeout - (time.monotonic() - start)
+                if seconds <= 0:
+                    raise JobTimedOut
+                return seconds
+
+            def checkpoint(count=None, force=False, *, media_progress=None):
                 nonlocal last_check
                 now = time.monotonic()
                 if self.stopping.is_set():
                     raise JobCancelled
-                if now - start > self.app.config["JOB_TIMEOUT_SECONDS"]:
-                    raise JobTimedOut
+                remaining()
                 if not force and now - last_check < 0.15:
                     return
                 last_check = now
@@ -118,13 +125,21 @@ class JobRunner:
                 if job.cancel_requested:
                     db.session.rollback()
                     raise JobCancelled
-                job.processed_files = count
+                if count is not None:
+                    job.processed_files = count
+                if media_progress is not None:
+                    job.processed_media, job.total_media = media_progress
                 db.session.commit()
 
             try:
                 job = db.session.get(Job, job_id)
                 library = db.session.get(Library, job.library_id)
                 root_path, library_id = library.root_path, library.id
+                mode = job.mode
+                timeout_key = (
+                    "VISION_TIMEOUT_SECONDS" if mode == "vision" else "JOB_TIMEOUT_SECONDS"
+                )
+                timeout = self.app.config[timeout_key]
                 job.state = "running"
                 job.started_at = int(time.time())
                 db.session.commit()
@@ -137,6 +152,18 @@ class JobRunner:
                     max_entries=self.app.config["MAX_ENTRIES"],
                 )
                 checkpoint(report["total_files"], force=True)
+                if mode == "vision":
+                    previous = latest_vision(library_id)
+                    db.session.rollback()
+                    report["vision"] = describe_inventory(
+                        folder,
+                        report["files"],
+                        previous=previous,
+                        config=self.app.config,
+                        remaining=remaining,
+                        checkpoint=checkpoint,
+                    )
+                    checkpoint(force=True)
                 report.pop("folder", None)
                 report["warnings"] = [w.replace(str(folder), ".") for w in report["warnings"]]
                 scan = Scan(
@@ -165,6 +192,8 @@ class JobRunner:
                 self._finish(
                     job_id, state, "Analyse interrompue ; aucun résultat partiel enregistré."
                 )
+            except VisionError as error:
+                self._finish(job_id, "failed", str(error))
             except JobTimedOut:
                 self._finish(
                     job_id, "failed", "Durée maximale atteinte. Choisissez un dossier plus petit."

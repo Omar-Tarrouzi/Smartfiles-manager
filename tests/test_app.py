@@ -13,7 +13,7 @@ def test_public_pages_do_not_disclose_roots(client, app):
     page = client.get("/")
     assert page.status_code == 200
     assert app.config["ALLOWED_ROOTS"][0] not in page.text
-    assert client.get("/health").json["version"] == "0.3.0"
+    assert client.get("/health").json["version"] == "0.4.0"
     assert client.post("/scan", json={"path": app.config["ALLOWED_ROOTS"][0]}).status_code == 410
     assert client.get("/", headers={"Host": "hostile.example"}).status_code == 400
 

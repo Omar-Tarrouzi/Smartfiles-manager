@@ -1,12 +1,14 @@
 """Fabrique Flask : configuration, extensions, routes et commandes."""
 
 import json
+import math
 import os
 from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
+from smartfiles_ai.ollama import DEFAULT_MODEL
 from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 
@@ -22,11 +24,23 @@ def create_app(test_config=None):
     roots = json.loads(os.getenv("SMARTFILES_ALLOWED_ROOTS", "[]"))
     if not isinstance(roots, list) or any(not isinstance(p, str) for p in roots):
         raise ValueError("SMARTFILES_ALLOWED_ROOTS doit être une liste JSON de chemins.")
+
+    def media_tool(name):
+        executable = f"{name}.exe" if os.name == "nt" else name
+        portable = instance / "tools" / executable
+        return os.getenv(f"SMARTFILES_{name.upper()}") or (
+            str(portable) if portable.is_file() else name
+        )
+
     app.config.from_mapping(
         ALLOWED_ROOTS=roots or [str(PROJECT / "demo")],
         MAX_FILES=int(os.getenv("SMARTFILES_MAX_FILES", "10000")),
         MAX_ENTRIES=int(os.getenv("SMARTFILES_MAX_ENTRIES", "100000")),
         JOB_TIMEOUT_SECONDS=float(os.getenv("SMARTFILES_JOB_TIMEOUT_SECONDS", "120")),
+        VISION_TIMEOUT_SECONDS=float(os.getenv("SMARTFILES_VISION_TIMEOUT_SECONDS", "360")),
+        OLLAMA_MODEL=os.getenv("SMARTFILES_OLLAMA_MODEL", DEFAULT_MODEL),
+        FFMPEG=media_tool("ffmpeg"),
+        FFPROBE=media_tool("ffprobe"),
         MAX_CONTENT_LENGTH=16 * 1024,
         SQLALCHEMY_DATABASE_URI=os.getenv(
             "SMARTFILES_DATABASE_URL", "sqlite:///smartfiles.sqlite3"
@@ -48,6 +62,11 @@ def create_app(test_config=None):
         raise ValueError("MAX_FILES doit être positif.")
     if app.config["MAX_ENTRIES"] < 1 or app.config["JOB_TIMEOUT_SECONDS"] <= 0:
         raise ValueError("Les limites de traitement doivent être positives.")
+    if (
+        not math.isfinite(app.config["VISION_TIMEOUT_SECONDS"])
+        or app.config["VISION_TIMEOUT_SECONDS"] <= 0
+    ):
+        raise ValueError("La durée maximale de l’analyse visuelle doit être positive et finie.")
     # Pas de création de tables ici : les migrations pilotent le schéma.
     if not app.testing:
         instance.mkdir(parents=True, exist_ok=True)

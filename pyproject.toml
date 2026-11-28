@@ -1,11 +1,12 @@
 [project]
 name = "smartfiles"
-version = "0.3.0"
+version = "0.4.0"
 description = "Assistant local de gestion de stockage — fondations"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "filelock>=3.20,<4",
+    "smartfiles-ai",
     "requests>=2.32,<3",
     "streamlit>=1.50,<2",
     "Flask>=3.1,<4",
@@ -14,10 +15,25 @@ dependencies = [
     "flask-sqlalchemy>=3.1,<4",
     "python-dotenv>=1.0,<2",
     "waitress>=3,<4",
+    "pypdf>=7.3.0",
 ]
+
+[tool.uv.sources]
+smartfiles-ai = { path = "packages/smartfiles_ai", editable = true }
 
 [dependency-groups]
 dev = ["pytest>=8,<10", "ruff>=0.9,<1"]
+ml = [
+    "mlflow-skinny>=3.18.1",
+    "pandas>=3.1.1",
+    "pandera[pandas]>=0.36.0",
+    "scikit-learn>=1.9.1",
+]
+ranking = [
+    "fastapi>=0.168.1",
+    "httpx>=0.29.0",
+    "uvicorn>=0.54.0",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

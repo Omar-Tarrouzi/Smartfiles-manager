@@ -77,6 +77,9 @@ class Job(db.Model):
     library_id = db.Column(db.Integer, db.ForeignKey("libraries.id"), nullable=False, index=True)
     state = db.Column(db.String(20), nullable=False, default="queued", index=True)
     processed_files = db.Column(db.Integer, nullable=False, default=0)
+    mode = db.Column(db.String(16), nullable=False, server_default="inventory")
+    processed_media = db.Column(db.Integer, nullable=False, server_default="0")
+    total_media = db.Column(db.Integer)
     cancel_requested = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.Integer, nullable=False, default=lambda: int(time.time()))
     started_at = db.Column(db.Integer)
@@ -91,6 +94,9 @@ class Job(db.Model):
             "library": library.public(),
             "state": self.state,
             "processed_files": self.processed_files,
+            "mode": self.mode,
+            "processed_media": self.processed_media,
+            "total_media": self.total_media,
             "cancel_requested": self.cancel_requested,
             "created_at": utc_text(self.created_at),
             "started_at": utc_text(self.started_at) if self.started_at else None,

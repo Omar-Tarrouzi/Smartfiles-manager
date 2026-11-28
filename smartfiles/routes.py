@@ -12,7 +12,7 @@ def index():
 
 @bp.get("/health")
 def health():
-    return jsonify(status="ok", version="0.3.0")
+    return jsonify(status="ok", version="0.4.0")
 
 
 @bp.post("/scan")

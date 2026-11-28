@@ -2,6 +2,7 @@ FROM python:3.12-slim
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1
 COPY pyproject.toml uv.lock ./
+COPY packages/smartfiles_ai ./packages/smartfiles_ai
 RUN pip install --no-cache-dir uv && uv sync --frozen --no-dev
 COPY app.py streamlit_app.py ./
 COPY frontend ./frontend
