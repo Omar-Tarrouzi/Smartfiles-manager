@@ -105,3 +105,32 @@ class Job(db.Model):
             "scan_id": self.scan_id,
             "retry_of": self.retry_of,
         }
+
+
+class FileAction(db.Model):
+    """An owner-reviewed batch and its recoverable filesystem journal."""
+
+    __tablename__ = "file_actions"
+    id = db.Column(db.String(32), primary_key=True)
+    library_id = db.Column(db.Integer, db.ForeignKey("libraries.id"), nullable=False, index=True)
+    scan_id = db.Column(db.Integer, db.ForeignKey("scans.id"), nullable=False)
+    operation = db.Column(db.String(10), nullable=False)
+    destination = db.Column(db.String(80))
+    state = db.Column(db.String(16), nullable=False)
+    items = db.Column(db.JSON, nullable=False)
+    created_at = db.Column(db.Integer, nullable=False, default=lambda: int(time.time()))
+
+    def public(self, library):
+        return {
+            "id": self.id,
+            "library": library.public(),
+            "scan_id": self.scan_id,
+            "operation": self.operation,
+            "destination": self.destination,
+            "state": self.state,
+            "created_at": utc_text(self.created_at),
+            "items": [
+                {key: value for key, value in item.items() if key != "fingerprint"}
+                for item in self.items
+            ],
+        }

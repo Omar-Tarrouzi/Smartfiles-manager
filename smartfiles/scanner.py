@@ -1,10 +1,14 @@
-"""Scanner de métadonnées en lecture seule ; aucun contenu n'est chargé."""
+"""Inventaire en lecture seule avec comptage des pages des PDF accessibles."""
 
 import os
 from collections import defaultdict
 from datetime import UTC, datetime
+from io import BytesIO
 from pathlib import Path
 
+from pypdf import PdfReader
+
+from .file_preview import ChangedFile, LargeFile, read_inventory_file
 from .safety import IGNORED, is_link
 
 CATEGORIES = {
@@ -85,6 +89,19 @@ def analyze(folder: Path, max_files=10000, *, checkpoint=None, max_entries=10000
                         "accessed_at": datetime.fromtimestamp(info.st_atime, UTC).isoformat(),
                     }
                 )
+                if extension == ".pdf":
+                    entry = files[-1]
+                    try:
+                        data = read_inventory_file(folder, entry)
+                    except (ChangedFile, LargeFile, OSError, ValueError):
+                        entry["pages"] = None
+                    else:
+                        try:
+                            reader = PdfReader(BytesIO(data))
+                            entry["pages"] = None if reader.is_encrypted else len(reader.pages)
+                        except Exception:  # noqa: BLE001
+                            # A malformed PDF must not interrupt the inventory.
+                            entry["pages"] = None
                 categories[category]["count"] += 1
                 categories[category]["size_bytes"] += info.st_size
             except OSError as error:
