@@ -5,6 +5,7 @@ from pathlib import Path
 import streamlit as st
 
 from frontend.actions import action_history
+from frontend.annotations import review
 from frontend.client import ApiError, call
 from frontend.file_preview import file_browser, open_file
 from frontend.selection import render_selection
@@ -308,6 +309,7 @@ def show_report(result_id):
     st.divider()
     st.subheader(f"Inventaire · {result['library']['name']}")
     st.caption(f"{display_date(result['created_at'])} · Analyse #{result_id}")
+    review(result_id, report, api)
     with st.container(key="sf_metrics"):
         a, b, c = st.columns(3)
         a.metric("Fichiers", report["total_files"], border=True)
