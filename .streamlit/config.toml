@@ -6,9 +6,13 @@ fileWatcherType = "none"
 [browser]
 gatherUsageStats = false
 
+[client]
+toolbarMode = "minimal"
+
 [theme]
-primaryColor = "#147D64"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F2F7F5"
-textColor = "#182B26"
+primaryColor = "#086B58"
+backgroundColor = "#F5F8F7"
+secondaryBackgroundColor = "#EFF4F2"
+textColor = "#142C28"
+base = "light"
 font = "sans serif"

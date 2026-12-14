@@ -280,6 +280,36 @@ def latest_inventory(library_id):
     )
 
 
+@bp.post("/scans/<int:scan_id>/pdf-search")
+@jwt_required()
+def pdf_search(scan_id):
+    from .pdf_search import search_pdfs
+
+    row = owned_scan(scan_id)
+    if row is None:
+        return jsonify(error="Inventaire introuvable."), 404
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify(error="Requête invalide."), 400
+    query = body.get("query")
+    offset = body.get("offset", 0)
+    if (
+        not isinstance(query, str)
+        or not 1 <= len(query.strip()) <= 120
+        or type(offset) is not int
+        or offset < 0
+    ):
+        return jsonify(error="Saisissez une expression de 1 à 120 caractères."), 400
+    scan, library = row
+    try:
+        folder = allowed_folder(library.root_path, current_app.config["ALLOWED_ROOTS"])
+    except (ValueError, OSError):
+        return jsonify(error="Dossier inaccessible."), 409
+    files = scan.report["files"]
+    db.session.rollback()
+    return jsonify(search_pdfs(folder, files, query, offset))
+
+
 @bp.get("/scans/<int:scan_id>/file")
 @jwt_required()
 def scan_file(scan_id):

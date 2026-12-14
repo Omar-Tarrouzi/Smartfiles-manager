@@ -33,6 +33,7 @@ def test_streamlit_real_api_login_scan_history_and_session_isolation(live_api, a
     button(alice, "Se connecter").click().run()
     assert not alice.exception
     assert alice.session_state["username"] == "alice"
+    alice.radio(key="studio_view").set_value("Analyser").run()
     button(alice, "Analyser ce dossier").click().run()
     app.extensions["job_runner"].future.result(timeout=5)
     alice.run()
@@ -40,6 +41,25 @@ def test_streamlit_real_api_login_scan_history_and_session_isolation(live_api, a
     assert any(metric.label == "Fichiers" and metric.value == "2" for metric in alice.metric)
     assert len(alice.dataframe) == 1
     assert "notes.TXT" in str(alice.dataframe[0].value)
+    alice.radio(key="studio_view").set_value("Fichiers").run()
+    assert "notes.TXT" in alice.selectbox[1].options
+    button(alice, "Ouvrir le fichier").click().run()
+    assert not alice.exception and alice.code[0].value == "abc"
+    alice.radio(key="studio_view").set_value("Historique").run()
+    button(alice, "Ouvrir le rapport").click().run()
+    assert "notes.TXT" in str(alice.dataframe[0].value)
+    alice.radio(key="studio_view").set_value("Rechercher").run()
+    # Vérifier les deux entrées autour du même inventaire et de la vraie API.
+    alice.selectbox[1].set_value("document")
+    button(alice, "Afficher les fichiers ciblés").click().run()
+    guided = alice.session_state["file_selection"][1]
+    assert [item["path"] for item in guided["items"]] == ["notes.TXT"]
+    alice.radio(key="search_mode").set_value("Demande libre").run()
+    alice.text_input[0].set_value("Trouve mes documents")
+    button(alice, "Afficher les fichiers ciblés").click().run()
+    natural = alice.session_state["file_selection"][1]
+    assert natural["criteria"]["operation"] == "search"
+    assert natural["items"] == guided["items"]
     # Une autre session n'hérite ni du jeton, ni du rapport d'Alice.
     bob = AppTest.from_file(path, default_timeout=60).run()
     assert "token" not in bob.session_state
