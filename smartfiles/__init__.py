@@ -55,6 +55,9 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
+    if not app.testing:
+        app.config["RANKING_URL"] = os.getenv("SMARTFILES_RANKING_URL")
+        app.config["RANKING_KEY"] = os.getenv("SMARTFILES_RANKING_KEY")
     secret = app.config["JWT_SECRET_KEY"]
     if not isinstance(secret, str) or len(secret) < 32:
         raise ValueError("Initialisez le secret local : uv run python scripts/init_local.py")

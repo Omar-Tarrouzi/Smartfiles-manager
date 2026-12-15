@@ -1,4 +1,21 @@
 services:
+  ranking:
+    profiles: ["ranking"]
+    build:
+      context: .
+      dockerfile: ranking_service/Dockerfile
+    environment:
+      SMARTFILES_RANKING_KEY: ${SMARTFILES_RANKING_KEY:-}
+    volumes:
+      - ./instance/ranking/reranker.json:/model.json:ro
+      - ranking_state:/state
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health', timeout=2).close()"]
+      interval: 15s
+      timeout: 4s
+      retries: 3
   smartfiles:
     build: .
     ports: ["127.0.0.1:5000:5000"]
@@ -6,6 +23,8 @@ services:
       SMARTFILES_JWT_SECRET: ${SMARTFILES_JWT_SECRET:?Run scripts/init_local.py first}
       SMARTFILES_ALLOWED_ROOTS: '["/data"]'
       SMARTFILES_INSTANCE_PATH: /state
+      SMARTFILES_RANKING_URL: ${RANKING_COMPOSE_URL:-}
+      SMARTFILES_RANKING_KEY: ${SMARTFILES_RANKING_KEY:-}
       SMARTFILES_TRUSTED_HOSTS: '["localhost", "127.0.0.1", "smartfiles"]'
     volumes:
       - ./demo:/data:ro
@@ -36,4 +55,5 @@ services:
       --server.address=0.0.0.0 --server.port=8501 --server.headless=true
       --server.fileWatcherType=none --browser.gatherUsageStats=false
 volumes:
+  ranking_state:
   smartfiles_state:

@@ -15,6 +15,6 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync --frozen
+      - run: uv sync --frozen --group ranking
       - run: uv run ruff check .
-      - run: uv run pytest -q
+      - run: uv run --group ranking pytest -q
