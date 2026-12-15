@@ -125,7 +125,7 @@ def selection(library_id):
     visual_report = report if report.get("vision") else latest_vision(library_id)
     # Release the read transaction before waiting for the local model.
     db.session.rollback()
-    from .group_plan import rule_plan as group_plan
+    from .planner import group_plan
 
     try:
         groups = group_plan(prompt, body.get("operation")) if prompt else None
