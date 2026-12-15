@@ -18,17 +18,22 @@
 
 ## Phase 3 — compréhension images/vidéos
 
-- [ ] Package smartfiles_ai installable en wheel.
-- [ ] Pillow, FFmpeg/ffprobe, images vidéo horodatées.
-- [ ] Mesure du modèle Ollama déjà présent, descriptions structurées et versions.
+- [x] Package smartfiles_ai installable en wheel.
+- [x] Pillow, FFmpeg/ffprobe, images vidéo horodatées.
+- [x] Mesure du modèle Ollama sur une mini-démo, descriptions structurées et versions.
 
 ## Phase 4 — recherche et évaluation
 
-- [ ] Recherche lexicale puis sémantique, preuves visuelles et lecture vidéo.
+- [x] Sélection guidée et demande libre, aperçu pour recherche, nettoyage, suppression et regroupement.
+- [x] Correspondance lexicale sur noms, descriptions et mots-clés avec horodatages vidéo.
+- [x] Classement hybride sur les descriptions et lecture des vidéos depuis les résultats.
+- [x] Couverture visuelle, reprise des médias restants et réutilisation des descriptions.
 - [ ] Corpus autorisé, requêtes annotées, comparaison au baseline et mesures.
 
 ## Phase 5 — préparation de projets et soutenance
 
+- [x] Regroupement et mise à la corbeille après revue, confirmation et journalisation.
+- [x] Restauration sans écrasement et détection de doublons par contenu.
 - [ ] Noms proposés et corrigés ; plans d'export de copies, collisions refusées.
 - [ ] Historique des décisions, reprise des exports et intégrité des originaux.
 - [ ] Déploiement vérifié, démonstration, retours utilisateurs.

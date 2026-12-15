@@ -1,15 +1,10 @@
 # SmartFiles
 
-Projet Déploiement Développement Web, 5IAD G1. Version 0.3 : **Streamlit et analyses en arrière-plan**.
+Projet Déploiement Développement Web, 5IAD G1. Version 0.4 avec **analyse visuelle locale des images et vidéos**.
 
-Connexion, bibliothèques privées, inventaire réel des fichiers, progression, annulation,
-historique SQLite et relance après interruption. Les fichiers source restent inchangés.
-L’interface principale est Streamlit ; la page HTML de la phase 1 reste disponible.
-
-**Ce qui est analysé aujourd’hui :** noms, extensions, tailles, dates et catégories.
-Le dossier `demo/` contient des exemples fictifs, mais le scanner lit réellement les fichiers
-de la bibliothèque choisie. Compréhension visuelle, description des vidéos, recherche
-sémantique et propositions de noms arrivent aux phases 3 à 5.
+SmartFiles inventorie un dossier autorisé, puis décrit ses images et des scènes
+échantillonnées dans ses vidéos avec Ollama. L’historique SQLite conserve l’inventaire,
+les descriptions, les mots-clés et leurs horodatages.
 
 ## Démarrer et apprendre — PowerShell
 
@@ -41,6 +36,56 @@ Après un redémarrage ou un rechargement de page, se reconnecter : l'historique
 
 Pour apprendre : [TP phase 1](docs/PHASE_01_COMPRENDRE_ET_PRATIQUER.md),
 [TP phase 2](docs/PHASE_02_STREAMLIT_ET_TACHES.md) et [guide PDF illustré](docs/PHASE_02_GUIDE.pdf).
+
+## Essayer la vision
+
+Sur la machine qui exécute Flask, démarrer Ollama et vérifier que le modèle est installé avec
+`ollama list`. S’il est absent, lancer `ollama pull qwen2.5vl:3b`.
+
+Pour la vidéo, installer [FFmpeg et ffprobe](https://ffmpeg.org/download.html) et les mettre sur le PATH.
+Sous Windows, on peut aussi placer les deux exécutables dans le sous-dossier local `instance/tools/`.
+
+Dans Streamlit, choisir **Demo**, cocher **Décrire les images et vidéos avec Ollama** et lancer
+l’analyse. `demo/vision/` contient une image et un clip de six secondes pour reproduire la démo.
+L’analyse visuelle traite les médias compatibles dans la limite de temps de la tâche.
+L’interface indique les fichiers décrits, en attente et en erreur. Relancez la vision
+pour poursuivre. Les descriptions des fichiers inchangés sont réutilisées. Chaque vidéo
+fournit jusqu’à trois images échantillonnées.
+L’audio, la recherche sémantique et les suggestions de noms appartiennent à la suite du projet.
+
+[TP et architecture de la phase 3](docs/PHASE_03_VISION.md).
+
+## Voir les fichiers
+
+Dans **Fichiers**, choisissez le dossier actif puis un fichier du dernier inventaire.
+**Ouvrir le fichier** permet de lire les images, vidéos compatibles, fichiers texte
+et le texte des diapositives PowerPoint. Le bouton de téléchargement donne accès à
+l’original, y compris pour les formats sans aperçu. Limite de 16 Mio par fichier.
+La même commande est disponible dans le détail d’un résultat ou dans un rapport.
+
+## Rechercher ou préparer une action
+
+Dans Streamlit, choisissez une bibliothèque déjà analysée. En **Guidé**, choisissez l’action,
+le type de fichier et, si besoin, les mots-clés et la date de modification. En **Demande libre**,
+saisissez par exemple « Regroupe mes vidéos de voiliers » ou « Supprime les PowerPoint de plus
+de deux ans ». L’action peut être choisie d’avance ou déduite de la demande.
+
+Les formulations courantes sont traitées directement. Les autres utilisent le modèle local
+`llama3.2:3b` via Ollama.
+
+Le résultat indique les critères retenus et les fichiers ciblés. L’aperçu fonctionne sur le dernier
+inventaire et les descriptions visuelles disponibles. Avec le dossier Demo, lancez d’abord
+une analyse avec Ollama et essayez « Regroupe mes vidéos de voiliers ».
+Les actions **Regrouper**, **Supprimer** et **Nettoyer** proposent une liste à valider.
+Le regroupement copie les fichiers dans un nouveau dossier. Pour les doublons,
+**Nettoyer → Doublons exacts** compare leur contenu et indique la copie à conserver.
+Supprimer et Nettoyer
+déplacent les fichiers choisis en corbeille, avec restauration depuis **Historique**.
+
+La recherche par sens sur les descriptions visuelles nécessite `ollama pull qwen3-embedding:0.6b`.
+Si le modèle est indisponible, l’interface affiche les correspondances par mots. Cette
+option n’élargit jamais les sélections de suppression ou de nettoyage.
+[Voir le parcours complet et les limites](docs/SELECTION_ET_ACTIONS.md).
 
 ## Autoriser une bibliothèque
 
@@ -81,6 +126,7 @@ docker compose down
 
 Studio : http://127.0.0.1:8501 ; API : http://127.0.0.1:5000. La base du conteneur est distincte de la base locale ; elle persiste dans `smartfiles_state`.
 `down` conserve ce volume. Les migrations s'appliquent au démarrage. `demo/` est monté en lecture seule.
+Le Compose actuel exécute l’inventaire. Utiliser le lancement local ci-dessus pour la vision avec Ollama installé sur le PC.
 Le rapport de validation précise si le conteneur a réellement été exécuté.
 
 ## Guides

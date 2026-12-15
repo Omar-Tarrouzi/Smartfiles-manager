@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "SmartFiles API",
-    "version": "1.1.0"
+    "version": "1.5.0"
   },
   "servers": [
     {
@@ -1027,6 +1027,494 @@
           }
         }
       }
+    },
+    "/api/v1/libraries/{library_id}/vision-jobs": {
+      "post": {
+        "summary": "Créer une tâche d’inventaire et de description visuelle locale",
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "maxProperties": 0
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Entrée invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Connexion requise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Dossier inaccessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable ou non autorisé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit : exécuteur occupé ou relance invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base ou exécuteur indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Tâche acceptée ; consulter Location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URL du statut",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/{library_id}/selection": {
+      "post": {
+        "summary": "Prévisualiser une sélection de fichiers",
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "operation"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "operation": {
+                        "type": "string",
+                        "enum": [
+                          "search",
+                          "clean",
+                          "delete",
+                          "group"
+                        ]
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "keywords": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "before": {
+                        "type": "string",
+                        "description": "Date UTC AAAA-MM-JJ ou chaîne vide."
+                      },
+                      "semantic": {
+                        "type": "boolean",
+                        "default": false
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "prompt"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "operation": {
+                        "type": "string",
+                        "enum": [
+                          "search",
+                          "clean",
+                          "delete",
+                          "group"
+                        ]
+                      },
+                      "prompt": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 360
+                      },
+                      "semantic": {
+                        "type": "boolean",
+                        "default": false
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Critères validés et aperçu, ou question de clarification."
+          },
+          "400": {
+            "description": "Entrée ou critères invalides."
+          },
+          "401": {
+            "description": "Authentification requise."
+          },
+          "404": {
+            "description": "Bibliothèque introuvable."
+          },
+          "409": {
+            "description": "Inventaire requis."
+          },
+          "503": {
+            "description": "Interprétation locale indisponible."
+          }
+        }
+      }
+    },
+    "/api/v1/libraries/{library_id}/inventory": {
+      "get": {
+        "summary": "Consulter le dernier inventaire du dossier actif",
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inventaire complet ou inventory: null"
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "404": {
+            "description": "Bibliothèque introuvable ou privée"
+          }
+        }
+      }
+    },
+    "/api/v1/scans/{scan_id}/file": {
+      "get": {
+        "summary": "Lire un fichier inventorié (jusqu’à 16 Mio)",
+        "parameters": [
+          {
+            "name": "scan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fichier original",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "404": {
+            "description": "Fichier introuvable ou privé"
+          },
+          "409": {
+            "description": "Fichier modifié depuis l’inventaire"
+          },
+          "413": {
+            "description": "Fichier supérieur à la limite"
+          }
+        }
+      }
+    },
+    "/api/v1/scans/{scan_id}/actions": {
+      "post": {
+        "summary": "Préparer une opération sans effet sur le dossier",
+        "parameters": [
+          {
+            "name": "scan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "operation": {
+                    "type": "string",
+                    "enum": [
+                      "group",
+                      "clean",
+                      "delete"
+                    ]
+                  },
+                  "paths": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "destination": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "operation",
+                  "paths"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Requête invalide"
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "404": {
+            "description": "Ressource introuvable"
+          },
+          "409": {
+            "description": "Conflit, fichier modifié ou opération indisponible"
+          },
+          "201": {
+            "description": "Plan enregistré"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/{action_id}/execute": {
+      "post": {
+        "summary": "Exécuter un plan confirmé",
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "confirm"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Requête invalide"
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "404": {
+            "description": "Ressource introuvable"
+          },
+          "409": {
+            "description": "Conflit, fichier modifié ou opération indisponible"
+          },
+          "200": {
+            "description": "Résultat par fichier"
+          }
+        }
+      }
+    },
+    "/api/v1/actions/{action_id}/restore": {
+      "post": {
+        "summary": "Restaurer depuis la corbeille",
+        "parameters": [
+          {
+            "name": "action_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "confirm": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "confirm"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Requête invalide"
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "404": {
+            "description": "Ressource introuvable"
+          },
+          "409": {
+            "description": "Conflit, fichier modifié ou opération indisponible"
+          },
+          "200": {
+            "description": "Résultat par fichier"
+          }
+        }
+      }
+    },
+    "/api/v1/actions": {
+      "get": {
+        "summary": "Consulter les opérations du compte",
+        "responses": {
+          "400": {
+            "description": "Requête invalide"
+          },
+          "401": {
+            "description": "Authentification requise"
+          },
+          "404": {
+            "description": "Ressource introuvable"
+          },
+          "409": {
+            "description": "Conflit, fichier modifié ou opération indisponible"
+          },
+          "200": {
+            "description": "Historique des opérations exécutées"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1155,7 +1643,10 @@
           "library",
           "state",
           "processed_files",
-          "cancel_requested"
+          "cancel_requested",
+          "mode",
+          "processed_media",
+          "total_media"
         ],
         "properties": {
           "id": {
@@ -1205,6 +1696,22 @@
           },
           "retry_of": {
             "type": "integer",
+            "nullable": true
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "inventory",
+              "vision"
+            ]
+          },
+          "processed_media": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_media": {
+            "type": "integer",
+            "minimum": 0,
             "nullable": true
           }
         }

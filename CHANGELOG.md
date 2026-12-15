@@ -1,5 +1,17 @@
 # Changelog
 
+## Sélections et opérations
+
+- Regroupement par copie, mise en corbeille confirmée et restauration sans écrasement.
+- Aperçu des doublons par empreinte de contenu et référence à la copie conservée.
+- Indexation visuelle reprenable, indicateurs de couverture et recherche hybride locale.
+
+## 0.4.0 - Phase 3
+
+- Analyse visuelle locale des images et des images échantillonnées dans les vidéos.
+- Mode visuel dans Streamlit, progression et descriptions persistantes avec provenance.
+- Package smartfiles-ai distribuable, démo multimédia originale et guide pratique.
+
 ## 0.3.0 - Phase 2
 
 - Interface Streamlit authentifiée, progression et historique.

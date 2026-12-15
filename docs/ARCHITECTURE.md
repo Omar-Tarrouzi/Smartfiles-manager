@@ -1,4 +1,4 @@
-# Architecture - version 0.3
+# Architecture - version 0.4
 
 ```mermaid
 flowchart LR
@@ -72,4 +72,8 @@ conviennent au périmètre local de cette phase.
 Les rapports sont des instantanés JSON, non chiffrés au repos. `.env` et `instance/` sont exclus de Git.
 Les mots de passe sont hachés ; le JWT expire après 30 minutes. La limitation des tentatives de
 connexion, les quotas, HTTPS et la rétention restent nécessaires avant un hébergement public.
-La lecture des métadonnées ne décrit pas le contenu : l’adaptateur IA arrive en phase 3.
+Le mode visuel est explicite. Le même exécuteur inventorie d’abord le dossier, puis
+revalide le chemin de chaque média sélectionné. Le package autonome smartfiles_ai prépare
+les images avec Pillow ou prélève des images vidéo avec FFmpeg. Il envoie les pixels
+au serveur Ollama sur 127.0.0.1 et valide les réponses. Le rapport JSON du scan conserve
+ces observations avec les horodatages, le modèle et sa version. Voir [le TP vision](PHASE_03_VISION.md).
