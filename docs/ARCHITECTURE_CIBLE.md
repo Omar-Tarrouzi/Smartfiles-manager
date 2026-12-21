@@ -6,9 +6,9 @@
 
 Les flèches indiquent le sens des appels ou des transmissions de données. Les bandes inférieures décrivent les fonctions communes. Les blocs numérotés reprennent les neuf repères du schéma du cours. Un bloc peut être une capacité fournie par la plateforme.
 
-## Point de départ vérifié
+## État du lot 2
 
-Le [Compose actuel](../compose.yaml) définit deux conteneurs, Studio et l’API Flask. Flask réunit les permissions, la recherche, la gestion des fichiers et le worker local. La démo Docker est montée en lecture seule. Pour montrer la copie et la restauration, prévoir un volume de test accessible en écriture au seul service Fichiers. Le projet possède déjà un [pipeline de classement hors ligne](../scripts/ranking.py), une interface d’annotation et un premier modèle entraîné sur 22 paires de démonstration. Le gain sur des données indépendantes reste à mesurer.
+Le [guide de démarrage](MICROSERVICES.md) décrit les processus disponibles et les tests. Le [Compose actuel](../compose.yaml) sépare Studio, passerelle, Fichiers, Catalogue et Classement optionnel. Fichiers conserve les comptes et le contrôle JWT. Catalogue reconstruit sa copie SQLite à la demande. Le tableau suivant décrit la cible, y compris les évolutions encore à réaliser.
 
 ## Responsabilités et contrats proposés
 

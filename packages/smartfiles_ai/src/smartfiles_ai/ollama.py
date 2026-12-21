@@ -2,11 +2,12 @@
 
 import base64
 import json
+import os
 
 import requests
 
 DEFAULT_MODEL = "qwen2.5vl:3b"
-OLLAMA_URL = "http://127.0.0.1:11434"
+OLLAMA_URL = os.getenv("SMARTFILES_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,

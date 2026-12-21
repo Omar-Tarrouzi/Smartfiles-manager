@@ -6,7 +6,11 @@ SmartFiles inventorie un dossier autorisé, puis décrit ses images et des scèn
 échantillonnées dans ses vidéos avec Ollama. L’historique SQLite conserve l’inventaire,
 les descriptions, les mots-clés et leurs horodatages.
 
-## Démarrer et apprendre — PowerShell
+## Architecture microservices
+
+[Guide du lot 2 et schéma](docs/MICROSERVICES.md) · Studio → passerelle Flask → Fichiers → Catalogue → Classement optionnel. Docker Compose démarre le mode distribué. Le guide détaille aussi le lancement des processus Windows.
+
+## Démarrer et apprendre en mode intégré — PowerShell
 
 Prérequis : Python 3.11+ et uv. Depuis la racine du projet :
 
@@ -118,9 +122,10 @@ annulation, erreurs, arrêt/reprise, bornes du scanner et interface Streamlit re
 Initialiser `.env` avec le script ci-dessus, démarrer Docker Desktop, puis :
 
 ```powershell
+uv run python scripts/init_local.py
 docker compose up --build -d
-docker compose exec smartfiles .venv/bin/flask --app app user-create --username omar
-docker compose exec smartfiles .venv/bin/flask --app app library-add --username omar --name Demo --path /data
+docker compose exec files .venv/bin/flask --app app user-create --username omar
+docker compose exec files .venv/bin/flask --app app library-add --username omar --name Demo --path /data
 docker compose down
 ```
 

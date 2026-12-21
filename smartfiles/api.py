@@ -11,7 +11,7 @@ from .file_preview import ChangedFile, LargeFile, read_inventory_file
 from .jobs import ACTIVE, WorkerBusy, WorkerUnavailable
 from .models import FileAction, Job, Library, Scan, utc_text
 from .safety import allowed_folder
-from .vision import coverage, latest_vision
+from .vision import coverage, current_observations, latest_vision
 
 bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -87,7 +87,8 @@ def create_vision_job(library_id):
 @bp.post("/libraries/<int:library_id>/selection")
 @jwt_required()
 def selection(library_id):
-    from .selection import OPERATIONS, InterpreterError, interpret, preview, validate
+    from .catalog import finish, search
+    from .services import remote_search
 
     library = owned_library(library_id)
     if not library:
@@ -104,18 +105,6 @@ def selection(library_id):
         "semantic",
     }:
         return jsonify(error="La demande de sélection est invalide."), 400
-    semantic = body.pop("semantic", False)
-    if not isinstance(semantic, bool):
-        return jsonify(error="La recherche par sens doit être activée ou désactivée."), 400
-    prompt = body.get("prompt")
-    if "prompt" in body and (
-        body.keys() - {"prompt", "operation"}
-        or not isinstance(prompt, str)
-        or not prompt.strip()
-        or len(prompt) > 360
-        or ("operation" in body and body["operation"] not in OPERATIONS)
-    ):
-        return jsonify(error="Saisissez une demande de 1 à 360 caractères."), 400
     scan = db.session.scalar(
         db.select(Scan).where(Scan.library_id == library_id).order_by(Scan.id.desc()).limit(1)
     )
@@ -125,66 +114,32 @@ def selection(library_id):
     visual_report = report if report.get("vision") else latest_vision(library_id)
     # Release the read transaction before waiting for the local model.
     db.session.rollback()
-    from .planner import group_plan
-
+    snapshot = {
+        "library_id": library_id,
+        "library_name": library_name,
+        "scan_id": scan_id,
+        "inventory_at": utc_text(created_at),
+        "report": {
+            "files": report["files"],
+            "truncated": report["truncated"],
+            "vision": {
+                "items": list(current_observations(report["files"], visual_report).values())
+            },
+        },
+    }
+    if current_app.config.get("CATALOG_URL"):
+        response = remote_search(snapshot, body)
+    else:
+        response = current_app.make_response(search(snapshot, body))
+    if response.status_code != 202:
+        return response
+    criteria = response.get_json()["duplicate_check"]
     try:
-        groups = group_plan(prompt, body.get("operation")) if prompt else None
-        if groups:
-            common = {
-                "scan_id": scan_id,
-                "inventory_at": utc_text(created_at),
-                "coverage": coverage(report["files"], visual_report),
-            }
-            for group in groups:
-                group.update(
-                    preview(
-                        report,
-                        visual_report,
-                        group["criteria"],
-                        semantic=semantic,
-                        ranking=current_app.config,
-                    ),
-                    **common,
-                )
-            missing = sum(
-                f["extension"] == ".pdf" and f.get("pages") is None for f in report["files"]
-            )
-            return jsonify(
-                groups=groups,
-                unknown_pdf_pages=missing,
-                library_name=library_name,
-                inventory_count=len(report["files"]),
-            )
-        criteria = validate(
-            interpret(prompt.strip(), body.get("operation")) if prompt else body,
-            selected_operation=body.get("operation") if prompt else None,
-        )
-    except InterpreterError as error:
-        return jsonify(error=str(error)), 503
-    except ValueError as error:
-        return jsonify(error=str(error)), 400
-    duplicates, duplicate_partial = None, False
-    if criteria["kind"] == "doublon" and not criteria["clarification"]:
-        try:
-            folder = allowed_folder(root_path, current_app.config["ALLOWED_ROOTS"])
-            duplicates, duplicate_partial = duplicate_paths(folder, report["files"])
-        except (OSError, ValueError):
-            return jsonify(error="Le dossier doit être accessible pour comparer les doublons."), 409
-    result = preview(
-        report,
-        visual_report,
-        criteria,
-        semantic=semantic,
-        duplicates=duplicates,
-        ranking=current_app.config,
-    )
-    return jsonify(
-        **result,
-        duplicate_partial=duplicate_partial,
-        scan_id=scan_id,
-        inventory_at=utc_text(created_at),
-        coverage=coverage(report["files"], visual_report),
-    )
+        folder = allowed_folder(root_path, current_app.config["ALLOWED_ROOTS"])
+        duplicates, partial = duplicate_paths(folder, report["files"])
+    except (OSError, ValueError):
+        return jsonify(error="Le dossier doit être accessible pour comparer les doublons."), 409
+    return finish(snapshot, criteria, body.get("semantic", False), duplicates, partial)
 
 
 @bp.get("/jobs")

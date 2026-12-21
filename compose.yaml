@@ -20,15 +20,11 @@ services:
     build: .
     ports: ["127.0.0.1:5000:5000"]
     environment:
-      SMARTFILES_JWT_SECRET: ${SMARTFILES_JWT_SECRET:?Run scripts/init_local.py first}
-      SMARTFILES_ALLOWED_ROOTS: '["/data"]'
-      SMARTFILES_INSTANCE_PATH: /state
-      SMARTFILES_RANKING_URL: ${RANKING_COMPOSE_URL:-}
-      SMARTFILES_RANKING_KEY: ${SMARTFILES_RANKING_KEY:-}
-      SMARTFILES_TRUSTED_HOSTS: '["localhost", "127.0.0.1", "smartfiles"]'
-    volumes:
-      - ./demo:/data:ro
-      - smartfiles_state:/state
+      SMARTFILES_FILES_KEY: ${SMARTFILES_FILES_KEY:?Run scripts/init_local.py first}
+      SMARTFILES_FILES_URL: http://files:8030
+    depends_on:
+      files:
+        condition: service_healthy
     read_only: true
     tmpfs: [/tmp]
     healthcheck:
@@ -37,9 +33,51 @@ services:
       timeout: 3s
       retries: 5
       start_period: 15s
+    command: .venv/bin/waitress-serve --host=0.0.0.0 --port=5000 --call smartfiles.services:gateway
+  files:
+    build: .
+    environment:
+      SMARTFILES_JWT_SECRET: ${SMARTFILES_JWT_SECRET:?Run scripts/init_local.py first}
+      SMARTFILES_ALLOWED_ROOTS: '["/data"]'
+      SMARTFILES_INSTANCE_PATH: /state
+      SMARTFILES_FILES_KEY: ${SMARTFILES_FILES_KEY}
+      SMARTFILES_CATALOG_KEY: ${SMARTFILES_CATALOG_KEY}
+      SMARTFILES_CATALOG_URL: http://catalog:8020
+      SMARTFILES_OLLAMA_URL: http://host.docker.internal:11434
+      SMARTFILES_TRUSTED_HOSTS: '["localhost", "127.0.0.1", "files"]'
+    volumes:
+      - ./demo:/data:ro
+      - smartfiles_state:/state
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8030/health', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
     command: >-
       sh -c ".venv/bin/flask --app app db upgrade &&
-      exec .venv/bin/waitress-serve --host=0.0.0.0 --port=5000 app:app"
+      exec .venv/bin/waitress-serve --host=0.0.0.0 --port=8030 --call smartfiles.services:files"
+  catalog:
+    build: .
+    environment:
+      SMARTFILES_CATALOG_DB: /state/index.sqlite3
+      SMARTFILES_CATALOG_KEY: ${SMARTFILES_CATALOG_KEY:?Run scripts/init_local.py first}
+      SMARTFILES_RANKING_URL: ${RANKING_COMPOSE_URL:-}
+      SMARTFILES_RANKING_KEY: ${SMARTFILES_RANKING_KEY:-}
+      SMARTFILES_OLLAMA_URL: http://host.docker.internal:11434
+    volumes:
+      - catalog_state:/state
+    read_only: true
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8020/health', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    command: .venv/bin/waitress-serve --host=0.0.0.0 --port=8020 --call smartfiles.services:catalog
   studio:
     build: .
     ports: ["127.0.0.1:8501:8501"]
@@ -57,3 +95,4 @@ services:
 volumes:
   ranking_state:
   smartfiles_state:
+  catalog_state:
