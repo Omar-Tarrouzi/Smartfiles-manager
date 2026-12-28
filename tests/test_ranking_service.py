@@ -45,6 +45,21 @@ def test_rank_contract_and_logging(tmp_path, monkeypatch):
     )
     result = client.post("/rank", headers=headers, json=body).json()
     assert result["scores"][0] == pytest.approx(1 / (1 + math.exp(-0.8)))
+    review = {"request_id": result["request_id"], "position": 0, "relevant": True}
+    assert client.post("/feedback", json=review).status_code == 401
+    assert (
+        client.post("/feedback", headers=headers, json={**review, "position": 1}).status_code == 404
+    )
+    for relevant in [False, True]:
+        assert (
+            client.post(
+                "/feedback", headers=headers, json={**review, "relevant": relevant}
+            ).status_code
+            == 200
+        )
+    summary = client.get("/evaluation", headers=headers).json()["versions"][0]
+    assert summary["reviewed"] == 1
+    assert summary["brier"] == pytest.approx((1 - result["scores"][0]) ** 2)
     with closing(sqlite3.connect(database)) as conn:
         assert conn.execute("SELECT request_id,model_version FROM predictions").fetchall() == [
             (result["request_id"], result["model_version"])

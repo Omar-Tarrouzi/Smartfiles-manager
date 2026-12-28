@@ -123,6 +123,10 @@ def metrics(frame, model):
 
 
 def train():
+    if (ROOT / "protocol.json").exists():
+        raise SystemExit(
+            "Corpus Annotation Studio · utiliser python -m scripts.evaluate_studio pour respecter les lots figés."
+        )
     import os
 
     import pandas as pd
@@ -204,7 +208,18 @@ def train():
             print(split, scores)
             mlflow.log_metrics({f"{split}_{key}": value for key, value in scores.items()})
         print("MLflow", run.info.run_id)
-    (ROOT / "reranker.json").write_text(json.dumps(artifact, indent=2), encoding="utf-8")
+    from filelock import FileLock
+
+    from scripts.registry import activate, client_for, register
+
+    with FileLock(str(ROOT / "registry.lock"), timeout=10):
+        candidate = ROOT / "candidate.json"
+        candidate.write_text(json.dumps(artifact, indent=2), encoding="utf-8")
+        client = client_for(ROOT)
+        version = register(ROOT, client, candidate, run.info.run_id)
+        print("Version candidate", version)
+        if not (ROOT / "reranker.json").exists():
+            activate(ROOT, client, version)
 
 
 if __name__ == "__main__":

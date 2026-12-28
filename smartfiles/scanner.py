@@ -24,8 +24,21 @@ CATEGORIES = {
 }
 
 
-def analyze(folder: Path, max_files=10000, *, checkpoint=None, max_entries=100000):
+def analyze(
+    folder: Path,
+    max_files=10000,
+    *,
+    checkpoint=None,
+    max_entries=100000,
+    metadata_only=False,
+    previous=None,
+):
     files, warnings = [], []
+    cached = {
+        item["path"]: item
+        for item in (previous or {}).get("files", [])
+        if item.get("pages") is not None
+    }
     categories = defaultdict(lambda: {"count": 0, "size_bytes": 0})
     truncated = False
     entries = 0
@@ -89,8 +102,18 @@ def analyze(folder: Path, max_files=10000, *, checkpoint=None, max_entries=10000
                         "accessed_at": datetime.fromtimestamp(info.st_atime, UTC).isoformat(),
                     }
                 )
-                if extension == ".pdf":
+                categories[category]["count"] += 1
+                categories[category]["size_bytes"] += info.st_size
+                if extension == ".pdf" and not metadata_only:
                     entry = files[-1]
+                    old = cached.get(entry["path"])
+                    if (
+                        old
+                        and old["modified_at"] == entry["modified_at"]
+                        and old["size_bytes"] == entry["size_bytes"]
+                    ):
+                        entry["pages"] = old["pages"]
+                        continue
                     try:
                         data = read_inventory_file(folder, entry)
                     except (ChangedFile, LargeFile, OSError, ValueError):
@@ -102,8 +125,6 @@ def analyze(folder: Path, max_files=10000, *, checkpoint=None, max_entries=10000
                         except Exception:  # noqa: BLE001
                             # A malformed PDF must not interrupt the inventory.
                             entry["pages"] = None
-                categories[category]["count"] += 1
-                categories[category]["size_bytes"] += info.st_size
             except OSError as error:
                 on_error(error)
         if truncated:

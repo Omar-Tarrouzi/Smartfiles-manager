@@ -30,7 +30,6 @@
 [data-testid="stForm"],.st-key-sf_results {background:#fff; border:1px solid var(--line); padding:clamp(1rem,2.5vw,2rem); border-radius:20px; box-shadow:0 6px 22px #14362d06}
 :is(.st-key-guided_action,.st-key-natural_action) [role="radiogroup"] label {border:1px solid var(--line); padding:.55rem 1.05rem}
 :is(.st-key-guided_action,.st-key-natural_action) [role="radiogroup"] label:has(input:checked) {border-color:#72baa6}
-.st-key-sf_composer [data-testid="stForm"] [data-testid="stHorizontalBlock"]:last-child {border-top:1px solid #e9eeec; padding-top:1rem}
 [data-testid="stWidgetLabel"] p {font-weight:600; font-size:.9rem}
 [data-baseweb="input"], [data-baseweb="select"]>div {border-radius:10px; min-height:2.8rem; background:#f6f9f8; border:1px solid #dbe5e1}
 [data-baseweb="input"]:focus-within {border-color:#14816a; box-shadow:0 0 0 3px #14816a14}
@@ -74,4 +73,84 @@ button[kind*="primary" i] p {font-weight:650}
  :is(.st-key-guided_action,.st-key-natural_action) [role="radiogroup"] label {padding:.52rem .65rem; width:100%}
  .st-key-natural_action [role="radiogroup"] label:first-of-type {grid-column:1/-1}
  .sf-title p {font-size:.94rem}
+}
+
+/* Dashboard */
+.stMainBlockContainer {max-width:76rem;padding-top:1.35rem}
+[data-testid="stAppViewContainer"] {background:#f4f6f8}
+.st-key-sf_header {border:0;padding-bottom:.25rem}
+.st-key-sf_heading {position:relative;contain:paint;padding:clamp(1.4rem,3vw,2.45rem);border-radius:1.45rem;isolation:isolate;clip-path:inset(0 round 1.45rem);overflow:hidden;
+ background:radial-gradient(ellipse at 77% 180%,#10826b 0%,transparent 62%),linear-gradient(116deg,#102d34,#0d4d49)}
+.st-key-sf_heading:before,.st-key-sf_heading:after {content:"";position:absolute;width:24rem;height:24rem;top:-9rem;left:61%;border:1px solid #a6f8da29;border-radius:32%;transform:rotate(24deg);z-index:-1;pointer-events:none;box-shadow:0 0 0 22px #aff0df08,0 0 0 44px #aff0df08,0 0 0 66px #aff0df08}
+.st-key-sf_heading:after {transform:rotate(54deg);top:-12rem;left:69%}
+.st-key-sf_heading .sf-title h1 {color:white;font-size:clamp(1.8rem,3vw,2.55rem);font-weight:680}
+.st-key-sf_heading .sf-title p {color:#cce8df;font-size:.98rem;max-width:38rem}
+.st-key-sf_heading [data-testid="stWidgetLabel"] p {color:#cdece1;font-size:.85rem}
+.st-key-sf_heading [data-baseweb=select]>div {background:#fffffffa;border:0;font-weight:650}
+.st-key-sf_composer,.st-key-sf_overview,.st-key-sf_analysis_card,.st-key-sf_job_card {
+ background:white;border-radius:1.3rem;border:1px solid #dfe6e7;padding:clamp(1.1rem,2.4vw,1.9rem);box-shadow:0 6px 20px #20384304}
+.st-key-sf_composer [data-testid="stForm"] {padding:0;border:0;box-shadow:none}
+.st-key-sf_search_mode [role="radiogroup"] {background:transparent;gap:.35rem;padding:0}
+.st-key-sf_search_mode [role="radiogroup"] label:has(input:checked) {background:#103e38;box-shadow:none}
+.st-key-sf_search_mode [role="radiogroup"] label:has(input:checked) p {color:#fff}
+.st-key-sf_composer [data-baseweb=textarea]:has(textarea[aria-label="Votre demande"]) {min-height:4.1rem;background:#f7faf9;border:1.5px solid #c7dad4;border-radius:1rem}
+.st-key-sf_composer textarea[aria-label="Votre demande"] {font-size:1.04rem;line-height:1.45;padding:.85rem 1.05rem}
+.st-key-sf_samples {border-top:1px solid #e9efed;padding-top:1rem;gap:.55rem}
+.st-key-sf_samples button[kind] {min-height:2rem;border-radius:2rem;color:#30564b;border-color:#dbe8e4;background:#f8fbfa;padding:.35rem .8rem}
+.st-key-sf_samples button[kind]:hover {background:#dff4eb}
+.st-key-sf_samples button[kind] p {font-size:.85rem}
+.st-key-sf_samples [data-testid="stIconMaterial"] {font-size:1.12rem}
+.sf-line,.sf-labels {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.35rem;font-size:.91rem;color:#526562}
+.sf-line {justify-content:space-between}
+.sf-line strong {color:#132e29;font-size:1.1rem;letter-spacing:-.03em}
+.sf-bar {height:.7rem;display:flex;gap:3px;border-radius:.4rem;overflow:hidden;margin:.85rem 0}
+.sf-labels span {display:flex;align-items:center;gap:.36rem;font-size:.84rem}
+.sf-labels i {width:.58rem;height:.58rem;border-radius:50%}
+.sf-labels b {color:#25483f;font-weight:600}
+.st-key-sf_overview button[kind] {border:0;background:transparent;color:var(--green);min-height:2rem;padding:.2rem .4rem}
+.st-key-sf_overview button[kind] p {font-size:.87rem;font-weight:650}
+.st-key-sf_overview button[kind]:hover {background:#e4f3ec}
+.st-key-sf_overview {gap:.65rem;padding-block:1.3rem}
+.st-key-sf_overview [data-testid="stHorizontalBlock"] {border-top:1px solid #edf0f1;padding-top:.6rem}
+@media(max-width:680px){
+ .st-key-sf_heading {padding:1.25rem}
+ .st-key-sf_heading .sf-title h1 {font-size:1.6rem}
+ .st-key-sf_heading .sf-title p {font-size:.88rem}
+ .st-key-sf_composer {padding:.95rem}
+ .st-key-sf_search_mode [role="radiogroup"] {gap:.12rem;justify-content:space-between;width:100%}
+ .st-key-sf_search_mode [role="radiogroup"] label {padding:.32rem .42rem;min-height:2.2rem}
+ .st-key-sf_search_mode [role="radiogroup"] label p {font-size:.8rem}
+ .st-key-sf_samples {gap:.45rem}
+ .st-key-sf_samples button[kind] {padding:.3rem .6rem}
+ .st-key-sf_samples button[kind] p {font-size:.77rem}
+ .st-key-sf_composer textarea[aria-label="Votre demande"] {font-size:1rem;min-height:9.6rem;padding:.65rem}
+}
+
+.st-key-anno_matrix {background:white; gap:.48rem}
+.st-key-anno_matrix [role=radiogroup] {gap:.26rem;margin:0}
+.st-key-anno_matrix [role=radiogroup] label {margin:0;border:1px solid #d5e2df;border-radius:8px;padding:.24rem .65rem;cursor:pointer}
+.st-key-anno_matrix [role=radiogroup] label:has(input:checked) {background:#eef1f0;border-color:#cdd9d4}
+.st-key-anno_matrix [role=radiogroup] label:nth-child(2):has(input:checked){background:#ccf5e4;border-color:#168362}
+.st-key-anno_matrix [role=radiogroup] label:nth-child(3):has(input:checked){background:#fce1dc;border-color:#cd6754}
+.st-key-anno_matrix [role=radiogroup] label:nth-child(4):has(input:checked){background:#fff1c7;border-color:#c89513}
+.st-key-anno_matrix [role=radiogroup] label p {font-size:.84rem}
+.st-key-anno_matrix [role=radiogroup] label>div>div:first-child{display:none}
+.st-key-anno_matrix [role=radiogroup] label>div{padding:0}
+.st-key-sf_nav [role=radiogroup] label {padding:.42rem .57rem}
+@media(max-width:700px){.st-key-sf_nav [role=radiogroup] label {padding:.25rem}.st-key-sf_nav [role=radiogroup] label p{font-size:.74rem}}
+
+.sf-summary {display:flex;gap:.55rem;flex-wrap:wrap;margin:.15rem 0 .35rem}
+.sf-summary span {color:#0e5548;background:#e6f5ef;padding:.47rem .88rem;border-radius:.7rem;overflow-wrap:anywhere}
+.sf-summary .empty {background:#fff0da;color:#78450d}
+.sf-summary b {margin-right:.45rem}
+.st-key-sf_composer [data-baseweb=textarea]:focus-within {outline:2px solid #087d68}
+
+/* The rotated header decorations must never widen the mobile scroll area. */
+@media (max-width: 760px) {
+  .st-key-sf_heading::before, .st-key-sf_heading::after { content:none }
+  .st-key-sf_nav [role=radiogroup] {width:100%;flex-wrap:wrap;gap:.15rem}
+  .st-key-sf_nav [role=radiogroup] label {min-height:2.5rem;align-items:center;padding:.27rem .38rem}
+  .st-key-sf_nav [role=radiogroup] label p {font-size:.84rem}
+  .st-key-sf_nav [role=radiogroup] label:has(input:checked) p {color:#05584a}
+  .st-key-sf_composer textarea[aria-label="Votre demande"] {min-height:9.8rem}
 }

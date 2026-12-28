@@ -12,7 +12,7 @@ from .scanner import CATEGORIES
 from .semantic import score
 from .vision import current_observations
 
-OPERATIONS = ("search", "clean", "delete", "group")
+OPERATIONS = ("search", "clean", "delete", "group", "move", "rename")
 KINDS = ("any", *CATEGORIES, "autre", "powerpoint", "ppt", "pptx", "pdf", "doublon")
 PREVIEW_LIMIT = 100
 MODEL_KEYS = {"operation", "kind", "keywords", "before", "age_years", "clarification"}
@@ -21,6 +21,7 @@ INSTRUCTIONS = (
     'Example: {"operation":"search","kind":"document","keywords":"budget","before":"",'
     '"age_years":0,"clarification":""}. '
     "Operations: search (find), group (regrouper), delete (supprimer), clean (nettoyer). "
+    "Use move for déplacer and rename for renommer. Never invent a destination or a filename. "
     f"File types: {', '.join(KINDS)}. Use any if unspecified. "
     "Keywords are concrete subjects or filenames in French where possible, excluding types and actions. "
     "Before is an explicit modification date YYYY-MM-DD or empty. Age_years is a stated number "
@@ -40,6 +41,14 @@ START_ACTIONS = {
     "search": "search",
     "show": "search",
     "regroupe": "group",
+    "déplace": "move",
+    "déplacer": "move",
+    "deplace": "move",
+    "deplacer": "move",
+    "move": "move",
+    "renomme": "rename",
+    "renommer": "rename",
+    "rename": "rename",
     "rassemble": "group",
     "group": "group",
     "supprime": "delete",
@@ -259,6 +268,8 @@ def validate(data, selected_operation=None):
         raise ValueError("Choisissez une action et un type de fichier pris en charge.")
     if not isinstance(keywords, str) or len(keywords) > 120:
         raise ValueError("Utilisez au plus 120 caractères pour les mots-clés.")
+    if keywords.strip() and not words(keywords):
+        raise ValueError("Précisez au moins un mot ou chiffre dans les mots-clés.")
     if not isinstance(question, str) or len(question) > 240:
         raise ValueError("La clarification renvoyée est invalide. Reformulez la demande.")
     if type(age) is not int or not 0 <= age <= 100 or (age and before):
@@ -275,7 +286,7 @@ def validate(data, selected_operation=None):
         kind = "temporaire"
     if (
         not question
-        and operation in ("delete", "group")
+        and operation in ("delete", "group", "move", "rename")
         and kind == "any"
         and not (words(keywords) or before)
     ):
@@ -338,6 +349,7 @@ def select(report, visual_report, criteria, *, semantic=False, duplicates=None, 
         file
         for file in report["files"]
         if _kind_matches(file, criteria["kind"])
+        and criteria.get("min_bytes", 0) <= file["size_bytes"] <= criteria.get("max_bytes", 2**63)
         and (not criteria["before"] or file["modified_at"][:10] < criteria["before"])
         and (
             "min_pages" not in criteria
@@ -358,7 +370,12 @@ def select(report, visual_report, criteria, *, semantic=False, duplicates=None, 
     }
     extra, mode = {}, "off"
     similarities = {}
-    if semantic and terms and criteria["operation"] in ("search", "group") and duplicates is None:
+    if (
+        semantic
+        and terms
+        and criteria["operation"] in ("search", "group", "move", "rename")
+        and duplicates is None
+    ):
         options = {"similarities": similarities} if shadow is not None else {}
         extra, mode = score(
             criteria.get("subjects") or criteria["keywords"], observations, **options
@@ -376,7 +393,7 @@ def select(report, visual_report, criteria, *, semantic=False, duplicates=None, 
         suggestion = extra.get(path)
         garment_suggestion = (
             semantic
-            and criteria["operation"] in ("group", "search")
+            and criteria["operation"] in ("group", "search", "move", "rename")
             and {"vetement"} in alternatives
             and bool(
                 GARMENTS
@@ -406,6 +423,15 @@ def select(report, visual_report, criteria, *, semantic=False, duplicates=None, 
                 "description": media.get("description", ""),
                 "timestamps": sorted(timestamps),
                 "semantic_match": not lexical,
+                "reason": "Doublon vérifié"
+                if duplicates is not None
+                else "Sens proche"
+                if not lexical
+                else "Filtres"
+                if not terms
+                else "Nom"
+                if by_name
+                else "Description",
                 **({"duplicate_of": duplicates[path]} if duplicates is not None else {}),
                 "_rank": (not lexical, -(suggestion[0] if suggestion else 0)),
             }

@@ -2,7 +2,7 @@
 
 import re
 
-from .group_plan import normalized, rule_plan
+from .group_plan import LIMIT, normalized, rule_plan
 from .selection import (
     NUMBERS,
     START_ACTIONS,
@@ -149,16 +149,39 @@ def decode_plan(result, text):
 
 
 def group_plan(prompt, operation):
-    if operation not in (None, "group"):
-        return None
     text = " ".join(normalized(prompt).split())
     verb = text.split(" ", 1)[0]
+    action = operation or START_ACTIONS.get(verb)
+    if re.search(r"\b(?:et|puis|ensuite) (?:renomme\w*|deplace\w*)\b", text):
+        raise ValueError("Validez le renommage ou le déplacement séparément.")
+    if action in ("move", "rename"):
+        if re.search(r"\b(?:supprim\w*|effac\w*|delete|remove|corbeille)\b", text) or re.search(
+            r"\b(?:et|puis|ensuite) (?:renomme\w*|deplace\w*|regroupe\w*)\b", text
+        ):
+            raise ValueError("Effectuez chaque opération séparément pour vérifier ses effets.")
+        if action == "rename":
+            return None
+        rewritten = (
+            prompt.strip().split(maxsplit=1)[-1] if START_ACTIONS.get(verb) == "move" else prompt
+        )
+        groups = group_plan("regroupe " + rewritten, "group")
+        for group in groups or []:
+            group["criteria"]["operation"] = "move"
+        return groups
+    if operation not in (None, "group"):
+        return None
     if not operation and START_ACTIONS.get(verb) in ("search", "clean", "delete"):
         return None
     failed_rules = False
     try:
         direct = rule_plan(prompt, operation)
     except ValueError:
+        if (
+            LIMIT.search(text)
+            or re.search(r"\b(?:[kmg]i?o|[kmg]b|octets)\b", text)
+            or text.count(";") + text.count(",") >= 12
+        ):
+            raise
         if re.search(r"\b(?:courts?|longs?)\b", text) and "page" not in text:
             raise
         failed_rules = True

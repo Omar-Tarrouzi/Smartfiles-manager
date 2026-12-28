@@ -2,3 +2,9 @@
 *.py text eol=lf
 *.md text eol=lf
 *.yaml text eol=lf
+*.sh text eol=lf
+*.tex text eol=lf
+docs/rapport/preuves/**/*.csv text eol=lf
+*.png binary
+*.pdf binary
+*.mp4 binary

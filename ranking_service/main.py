@@ -45,6 +45,13 @@ class Model(BaseModel):
         return 1 / (1 + math.exp(-max(-700, min(logit, 700))))
 
 
+class Feedback(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    request_id: str = Field(pattern="^[a-f0-9]{32}$")
+    position: int = Field(ge=0, lt=100)
+    relevant: bool
+
+
 def create_app():
     key = os.environ.get("SMARTFILES_RANKING_KEY", "")
     if len(key) < 32:
@@ -61,16 +68,22 @@ def create_app():
             request_id TEXT, position INTEGER, probability REAL NOT NULL,
             model_version TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY(request_id,position))""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS feedback(
+            request_id TEXT, position INTEGER, relevant INTEGER NOT NULL,
+            reviewed_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY(request_id,position))""")
     app = FastAPI(title="SmartFiles Ranking", version="1.0.0")
+
+    def authorize(api_key: str | None = Security(key_header)):
+        if not api_key or not secrets.compare_digest(api_key.encode(), key.encode()):
+            raise HTTPException(401, "Invalid API key")
 
     @app.get("/health")
     def health():
         return {"status": "ok", "model_version": version}
 
-    @app.post("/rank")
-    def rank(batch: Batch, api_key: str | None = Security(key_header)):
-        if not api_key or not secrets.compare_digest(api_key.encode(), key.encode()):
-            raise HTTPException(401, "Invalid API key")
+    @app.post("/rank", dependencies=[Security(authorize)])
+    def rank(batch: Batch):
         if batch.embedding != model.embedding:
             raise HTTPException(409, "Embedding model mismatch")
         request_id = uuid4().hex
@@ -81,5 +94,32 @@ def create_app():
                 [(request_id, i, value, version) for i, value in enumerate(scores)],
             )
         return {"request_id": request_id, "model_version": version, "scores": scores}
+
+    @app.post("/feedback", dependencies=[Security(authorize)])
+    def feedback(review: Feedback):
+        with closing(sqlite3.connect(database)) as conn, conn:
+            row = conn.execute(
+                "SELECT model_version FROM predictions WHERE request_id=? AND position=?",
+                (review.request_id, review.position),
+            ).fetchone()
+            if not row:
+                raise HTTPException(404, "Unknown prediction")
+            conn.execute(
+                """INSERT INTO feedback(request_id,position,relevant) VALUES (?,?,?)
+                   ON CONFLICT(request_id,position) DO UPDATE SET
+                   relevant=excluded.relevant, reviewed_at=CURRENT_TIMESTAMP""",
+                (review.request_id, review.position, review.relevant),
+            )
+        return {"model_version": row[0], "saved": True}
+
+    @app.get("/evaluation", dependencies=[Security(authorize)])
+    def evaluation():
+        with closing(sqlite3.connect(database)) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute("""SELECT model_version, count(*) AS predictions,
+                count(relevant) AS reviewed, avg((probability-relevant)*(probability-relevant)) AS brier
+                FROM predictions LEFT JOIN feedback USING(request_id,position)
+                GROUP BY model_version""").fetchall()
+        return {"versions": [dict(row) for row in rows]}
 
     return app

@@ -10,7 +10,13 @@ def main():
     project = Path(__file__).resolve().parent.parent
     path = project / ".env"
     values = dotenv_values(path) if path.exists() else {}
-    for name in ("SMARTFILES_JWT_SECRET", "SMARTFILES_FILES_KEY", "SMARTFILES_CATALOG_KEY"):
+    for name in (
+        "SMARTFILES_JWT_SECRET",
+        "SMARTFILES_FILES_KEY",
+        "SMARTFILES_CATALOG_KEY",
+        "SMARTFILES_INGEST_KEY",
+        "SMARTFILES_GRAFANA_PASSWORD",
+    ):
         if name in values:
             if len(values[name] or "") < 32:
                 raise SystemExit(f"{name} trop court. Vérifiez .env.")

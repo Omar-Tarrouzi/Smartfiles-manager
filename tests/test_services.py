@@ -60,7 +60,11 @@ def test_services(app, tmp_path, monkeypatch):
                 assert result.headers["X-Request-ID"]
                 with closing(sqlite3.connect(index)) as conn, conn:
                     assert conn.execute("SELECT count(*) FROM snapshots").fetchone() == (1,)
-                    payload = conn.execute("SELECT payload FROM snapshots").fetchone()[0]
+                    import zlib
+
+                    payload = zlib.decompress(
+                        conn.execute("SELECT payload FROM snapshots").fetchone()[0]
+                    )
                     assert b'"folder"' not in payload
                     if attempt == 1:
                         conn.execute("DELETE FROM snapshots")

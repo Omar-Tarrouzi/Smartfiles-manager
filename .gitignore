@@ -9,6 +9,9 @@ __pycache__/
 .idea/
 .vscode/
 instance/
+datasets/snapshot-*/
+datasets/.dvc/
+datasets/.dvcignore
 *.log
 .smartfiles_trash/
 dist/
@@ -16,3 +19,10 @@ build/
 *.egg-info/
 .coverage
 htmlcov/
+infra/.terraform/
+infra/*.tfstate*
+mlflow.db*
+docs/rapport/*.xdv
+docs/rapport/*.out
+docs/rapport/*.aux
+docs/rapport/*.synctex.gz

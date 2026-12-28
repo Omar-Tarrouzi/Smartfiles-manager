@@ -1,8 +1,12 @@
 """API v1 : vérifier l'identité, puis les droits, puis appeler le scanner."""
 
+from datetime import datetime
+
+import requests
 from filelock import Timeout
 from flask import Blueprint, Response, current_app, jsonify, request
 from flask_jwt_extended import current_user, jwt_required
+from itsdangerous import BadData, URLSafeTimedSerializer
 
 from . import file_actions
 from .duplicates import duplicate_paths
@@ -84,6 +88,22 @@ def create_vision_job(library_id):
     return enqueue(library, mode="vision")
 
 
+def catalog_snapshot(library_id, library_name, scan_id, created_at, report, visual_report):
+    return {
+        "library_id": library_id,
+        "library_name": library_name,
+        "scan_id": scan_id,
+        "inventory_at": utc_text(created_at),
+        "report": {
+            "files": report["files"],
+            "truncated": report["truncated"],
+            "vision": {
+                "items": list(current_observations(report["files"], visual_report).values())
+            },
+        },
+    }
+
+
 @bp.post("/libraries/<int:library_id>/selection")
 @jwt_required()
 def selection(library_id):
@@ -103,6 +123,11 @@ def selection(library_id):
         "before",
         "prompt",
         "semantic",
+        "rules",
+        "min_pages",
+        "max_pages",
+        "min_bytes",
+        "max_bytes",
     }:
         return jsonify(error="La demande de sélection est invalide."), 400
     scan = db.session.scalar(
@@ -114,23 +139,25 @@ def selection(library_id):
     visual_report = report if report.get("vision") else latest_vision(library_id)
     # Release the read transaction before waiting for the local model.
     db.session.rollback()
-    snapshot = {
-        "library_id": library_id,
-        "library_name": library_name,
-        "scan_id": scan_id,
-        "inventory_at": utc_text(created_at),
-        "report": {
-            "files": report["files"],
-            "truncated": report["truncated"],
-            "vision": {
-                "items": list(current_observations(report["files"], visual_report).values())
-            },
-        },
-    }
+    snapshot = catalog_snapshot(
+        library_id, library_name, scan_id, created_at, report, visual_report
+    )
     if current_app.config.get("CATALOG_URL"):
         response = remote_search(snapshot, body)
     else:
         response = current_app.make_response(search(snapshot, body))
+    if response.status_code == 200:
+        payload = response.get_json()
+        changed = False
+        for group in payload.get("groups", [payload]):
+            rank = group.get("ranking", {})
+            if rank.get("status") == "shadow" and rank.get("request_id"):
+                rank["receipt"] = feedback_signer().dumps(
+                    [current_user.id, library_id, rank["request_id"], len(group["items"])]
+                )
+                changed = True
+        if changed:
+            return jsonify(payload)
     if response.status_code != 202:
         return response
     criteria = response.get_json()["duplicate_check"]
@@ -140,6 +167,54 @@ def selection(library_id):
     except (OSError, ValueError):
         return jsonify(error="Le dossier doit être accessible pour comparer les doublons."), 409
     return finish(snapshot, criteria, body.get("semantic", False), duplicates, partial)
+
+
+def feedback_signer():
+    return URLSafeTimedSerializer(current_app.config["JWT_SECRET_KEY"], salt="ranking-review")
+
+
+@bp.post("/libraries/<int:library_id>/feedback")
+@jwt_required()
+def review_candidate(library_id):
+    if not owned_library(library_id):
+        return jsonify(error="Bibliothèque introuvable."), 404
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("receipt"), str):
+        return jsonify(error="Réponse invalide."), 400
+    try:
+        user, library, request_id, count = feedback_signer().loads(data["receipt"], max_age=1800)
+    except BadData:
+        return jsonify(error="Relancez la recherche pour donner votre avis."), 403
+    if user != current_user.id or library != library_id:
+        return jsonify(error="Recherche inaccessible."), 403
+    position = data.get("position")
+    if (
+        type(position) is not int
+        or not 0 <= position < count
+        or type(data.get("relevant")) is not bool
+    ):
+        return jsonify(error="Réponse invalide."), 400
+    config = current_app.config
+    if config.get("RANKING_URL") and config.get("RANKING_KEY"):
+        try:
+            with requests.Session() as session:
+                session.trust_env = False
+                response = session.post(
+                    config["RANKING_URL"].rstrip("/") + "/feedback",
+                    headers={"X-API-Key": config["RANKING_KEY"]},
+                    json={
+                        "request_id": request_id,
+                        "position": position,
+                        "relevant": data["relevant"],
+                    },
+                    timeout=(1, 3),
+                    allow_redirects=False,
+                )
+            if response.status_code == 200:
+                return jsonify(saved=True)
+        except requests.RequestException:
+            pass
+    return jsonify(error="Avis non enregistré. Vérifiez le service de classement."), 503
 
 
 @bp.get("/jobs")
@@ -215,6 +290,59 @@ def scan_detail(scan_id):
         return jsonify(error="Analyse introuvable."), 404
     scan, library = row
     return jsonify(scan.public(library, detail=True))
+
+
+@bp.get("/libraries/<int:library_id>/overview")
+@jwt_required()
+def overview(library_id):
+    library = owned_library(library_id)
+    if not library:
+        return jsonify(error="Bibliothèque introuvable."), 404
+    scan = db.session.scalar(
+        db.select(Scan).where(Scan.library_id == library_id).order_by(Scan.id.desc()).limit(1)
+    )
+    if not scan:
+        return jsonify(inventory=None, collections=[])
+    report = scan.report
+    visual = report if report.get("vision") else latest_vision(library_id)
+    collections = []
+    rows = db.session.scalars(
+        db.select(FileAction)
+        .where(
+            FileAction.library_id == library_id,
+            FileAction.operation == "collection",
+            FileAction.state == "completed",
+        )
+        .order_by(FileAction.created_at.desc())
+    )
+    entries = {f["path"]: f for f in report["files"]}
+    for row in rows:
+        folders = {}
+        for item in row.items:
+            group = folders.setdefault(
+                item["folder"], {"name": item["folder"], "id": row.id, "paths": [], "missing": 0}
+            )
+            entry = entries.get(item["path"])
+            if (
+                entry
+                and entry["size_bytes"] == item["size_bytes"]
+                and abs(
+                    datetime.fromisoformat(entry["modified_at"]).timestamp()
+                    - item["fingerprint"][3] / 1e9
+                )
+                < 0.000002
+            ):
+                group["paths"].append(item["path"])
+            else:
+                group["missing"] += 1
+        collections.extend(folders.values())
+    return jsonify(
+        inventory=scan.public(library),
+        categories=report.get("categories", {}),
+        coverage=coverage(report["files"], visual),
+        collections=collections,
+        folders=sorted({path.partition("/")[0] for path in entries if "/" in path}),
+    )
 
 
 @bp.get("/libraries/<int:library_id>/inventory")

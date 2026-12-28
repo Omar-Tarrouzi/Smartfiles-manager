@@ -1,0 +1,84 @@
+# One-machine Docker installation without the Windows .env, accounts or storage.
+name: smartfiles-demo
+x-common: &common
+  image: smartfiles-demo:local
+  read_only: true
+  tmpfs: [/tmp]
+  environment: &env
+    HOME: /tmp
+    SMARTFILES_OLLAMA_URL: http://127.0.0.1:11434
+  healthcheck: &check
+    interval: 5s
+    timeout: 5s
+    retries: 12
+    start_period: 60s
+    test: ["CMD", ".venv/bin/python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8030/health', timeout=3).close()"]
+
+services:
+  files:
+    <<: *common
+    build: .
+    pull_policy: build
+    environment:
+      <<: *env
+      SMARTFILES_ALLOWED_ROOTS: '["/state/bibliotheque"]'
+      SMARTFILES_TRUSTED_HOSTS: '["localhost","127.0.0.1","files"]'
+      SMARTFILES_CATALOG_URL: http://catalog:8020
+    volumes:
+      - files_state:/state
+      - files_key:/keys/files
+      - catalog_key:/keys/catalog
+    command: .venv/bin/python -m scripts.demo_service files
+
+  catalog:
+    <<: *common
+    pull_policy: never
+    depends_on:
+      files: {condition: service_healthy}
+    environment:
+      <<: *env
+      SMARTFILES_CATALOG_DB: /state/index.sqlite3
+    volumes:
+      - catalog_state:/state
+      - catalog_key:/keys/catalog:ro
+    command: .venv/bin/python -m scripts.demo_service catalog
+    healthcheck:
+      <<: *check
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8020/health', timeout=3).close()"]
+
+  smartfiles:
+    <<: *common
+    pull_policy: never
+    depends_on:
+      catalog: {condition: service_healthy}
+    environment:
+      <<: *env
+      SMARTFILES_FILES_URL: http://files:8030
+    volumes: ["files_key:/keys/files:ro"]
+    command: .venv/bin/python -m scripts.demo_service gateway
+    healthcheck:
+      <<: *check
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3).close()"]
+
+  studio:
+    <<: *common
+    pull_policy: never
+    depends_on:
+      smartfiles: {condition: service_healthy}
+    ports: ["127.0.0.1:18502:8501"]
+    environment:
+      <<: *env
+      SMARTFILES_API_URL: http://smartfiles:5000
+      SMARTFILES_DEMO: '1'
+    command: >-
+      .venv/bin/streamlit run streamlit_app.py
+      --server.address=0.0.0.0 --server.port=8501 --server.headless=true
+      --server.fileWatcherType=none --browser.gatherUsageStats=false
+    healthcheck:
+      <<: *check
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3).close()"]
+volumes:
+  files_state:
+  catalog_state:
+  files_key:
+  catalog_key:

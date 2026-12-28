@@ -1,0 +1,63 @@
+services:
+  smartfiles:
+    healthcheck: {start_period: 120s, timeout: 10s}
+  catalog:
+    healthcheck: {start_period: 120s, timeout: 10s}
+  files:
+    healthcheck: {start_period: 120s, timeout: 10s}
+    environment:
+      SMARTFILES_WATCH_IDS: ${SMARTFILES_WATCH_IDS:?Choose library IDs in .env}
+      SMARTFILES_WATCH_MODE: ${SMARTFILES_WATCH_MODE:-inventory}
+      SMARTFILES_INGEST_KEY: ${SMARTFILES_INGEST_KEY:?Run scripts/init_local.py}
+  prefect:
+    depends_on:
+      smartfiles: {condition: service_healthy}
+    image: prefecthq/prefect:3-python3.12
+    command: prefect server start --host 0.0.0.0
+    ports: ["127.0.0.1:4200:4200"]
+    environment:
+      PREFECT_HOME: /state
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+      PREFECT_UI_API_URL: http://127.0.0.1:4200/api
+    volumes: [prefect_data:/state]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4200/api/health',timeout=4)"]
+      interval: 10s
+      timeout: 6s
+      retries: 18
+      start_period: 90s
+  orchestration:
+    image: prefecthq/prefect:3-python3.12
+    command: python /flow.py
+    restart: unless-stopped
+    depends_on:
+      prefect: {condition: service_healthy}
+      files: {condition: service_healthy}
+      catalog: {condition: service_healthy}
+    environment:
+      PREFECT_API_URL: http://prefect:4200/api
+      SMARTFILES_INGEST_KEY: ${SMARTFILES_INGEST_KEY}
+    volumes: ["./scripts/ingestion_flow.py:/flow.py:ro"]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+  grafana:
+    depends_on:
+      smartfiles: {condition: service_healthy}
+    image: grafana/grafana:12.1.1
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${SMARTFILES_GRAFANA_PASSWORD:?Run scripts/init_local.py}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/dashboards:/var/lib/smartfiles:ro
+volumes:
+  prefect_data:
+  prometheus_data:
+  grafana_data:

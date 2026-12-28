@@ -28,7 +28,21 @@ def search(snapshot, query):
     from .planner import group_plan
 
     try:
-        groups = group_plan(prompt, body.get("operation")) if prompt else None
+        from .group_plan import automatic_groups, bounded_search, guided_plan, rule
+
+        if "rules" in body and len(body) != 1:
+            raise ValueError("Choisissez un seul mode.")
+        operation = body.get("operation")
+        groups = None
+        criteria = None
+        if "rules" in body:
+            groups = guided_plan(body["rules"])
+        elif prompt:
+            criteria = bounded_search(prompt, operation)
+            if not criteria:
+                groups = automatic_groups(prompt, operation, report) or group_plan(
+                    prompt, operation
+                )
         if groups:
             common = {
                 "scan_id": scan_id,
@@ -55,10 +69,11 @@ def search(snapshot, query):
                 library_name=library_name,
                 inventory_count=len(report["files"]),
             )
-        criteria = validate(
-            interpret(prompt.strip(), body.get("operation")) if prompt else body,
-            selected_operation=body.get("operation") if prompt else None,
-        )
+        if not criteria:
+            if prompt:
+                # Validate model output before applying the same subject rules as guided search.
+                body = validate(interpret(prompt.strip(), operation), selected_operation=operation)
+            criteria = rule(body)
     except InterpreterError as error:
         return jsonify(error=str(error)), 503
     except ValueError as error:

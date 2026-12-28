@@ -1,15 +1,23 @@
 """Guided and natural-language entry points for the same file preview."""
 
+import os
+from html import escape
+
 import streamlit as st
 
 from .actions import render_action
 from .file_preview import open_file
+from .organize import review_groups, rule_controls, size
+
+DEMO = os.getenv("SMARTFILES_DEMO") == "1"
 
 ACTIONS = {
     "search": "Rechercher",
     "clean": "Nettoyer",
     "delete": "Supprimer",
     "group": "Regrouper",
+    "move": "Déplacer",
+    "rename": "Renommer",
 }
 KINDS = {
     "any": "Tous les types",
@@ -31,163 +39,249 @@ KINDS = {
 }
 
 
+def discard_preview():
+    """A changed request can never confirm the plan of an earlier search."""
+    for key in ("file_selection", "prepared_action", "action_outcome"):
+        st.session_state.pop(key, None)
+
+
 def use_example(prompt):
+    discard_preview()
     st.session_state["natural_query"] = prompt
     st.session_state["natural_action"] = "auto"
 
 
+def go_to(section):
+    st.session_state["studio_view"] = section
+
+
+def storage(info):
+    scan = info.get("inventory")
+    if not scan:
+        return
+    colors = ["#119479", "#6476df", "#e5aa49", "#cc708a", "#66adcc", "#9377b9", "#889b97"]
+    categories = sorted(info["categories"].items(), key=lambda pair: -pair[1]["size_bytes"])
+    spans = []
+    labels = []
+    for i, (kind, stats) in enumerate(categories):
+        color = colors[i % len(colors)]
+        spans.append(f'<span style="flex:{stats["size_bytes"]};background:{color}"></span>')
+        labels.append(
+            f'<span><i style="background:{color}"></i>{escape(KINDS.get(kind, kind))} <b>{size(stats["size_bytes"])}</b></span>'
+        )
+    cov = info["coverage"]
+    vision = (
+        f"{cov['described']} / {cov['eligible']} médias décrits"
+        if cov["eligible"]
+        else "Aucun média à décrire"
+    )
+    if DEMO:
+        vision = "Démo · noms et métadonnées"
+    st.html(f"""<section class="sf-storage"><div class="sf-line"><strong>{scan["total_files"]} fichiers · {size(scan["total_size_bytes"])}</strong><span>{vision}</span></div>
+        <div class="sf-bar">{"".join(spans)}</div><div class="sf-labels">{"".join(labels)}</div></section>""")
+    if scan["truncated"]:
+        st.warning("Inventaire partiel. Les totaux couvrent uniquement les fichiers analysés.")
+    with st.container(horizontal=True, vertical_alignment="center"):
+        st.caption(f"Inventaire du {scan['created_at'][:10]} · {scan['created_at'][11:16]} UTC")
+        st.button("Parcourir", icon=":material/folder_open:", on_click=go_to, args=("Fichiers",))
+        st.button(
+            "Actualiser" if DEMO else "Actualiser ou décrire",
+            icon=":material/refresh:",
+            on_click=go_to,
+            args=("Analyser",),
+        )
+
+
 def render_selection(library_id, api):
+    info = api(f"/libraries/{library_id}/overview")
+    scan = info["inventory"]
+    if scan is None or not scan["total_files"]:
+        st.info(
+            "Lancez un inventaire pour pouvoir rechercher et organiser vos fichiers."
+            if not scan
+            else "Aucun fichier indexé. Ajoutez des fichiers au dossier puis actualisez l’inventaire."
+        )
+        st.button("Ouvrir l’analyse", type="primary", on_click=go_to, args=("Analyser",))
+        return
     with st.container(key="sf_composer"):
-        search_controls(library_id, api)
-
-
-def search_controls(library_id, api):
-    with st.container(key="sf_search_mode"):
-        mode = st.radio(
-            "Mode de recherche",
-            ("Guidé", "Demande libre"),
-            horizontal=True,
-            key="search_mode",
-            label_visibility="collapsed",
-        )
-    guided = mode == "Guidé"
-    if not guided:
-        with st.expander("Exemples de demandes"):
-            for example in (
-                "Regroupe mes vidéos de chiens",
-                "Supprime les PowerPoint de plus de deux ans",
-            ):
-                st.button(
-                    example,
-                    on_click=use_example,
-                    args=(example,),
-                    width="stretch",
-                    key=f"sample_{example}",
+        with st.container(key="sf_search_mode"):
+            mode = st.radio(
+                "Mode de recherche",
+                ("Demande libre", "Guidé", "Par dossiers"),
+                horizontal=True,
+                key="search_mode",
+                on_change=discard_preview,
+                label_visibility="collapsed",
+            )
+        guided = mode == "Guidé"
+        manual = mode == "Par dossiers"
+        if manual:
+            body = rule_controls(KINDS)
+        natural = not guided and not manual
+        # Outside a form, editing a request clears its stale confirmation immediately.
+        with st.container() if natural else st.form("selection_" + mode):
+            if guided:
+                action = st.radio(
+                    "Action",
+                    list(ACTIONS),
+                    format_func=ACTIONS.get,
+                    horizontal=True,
+                    key="guided_action",
                 )
-    with st.form("selection_guided" if guided else "selection_prompt"):
-        actions = ACTIONS if guided else {"auto": "Détection automatique", **ACTIONS}
-        action = st.radio(
-            "Action",
-            list(actions),
-            format_func=actions.get,
-            horizontal=True,
-            key="guided_action" if guided else "natural_action",
-        )
-        if guided:
-            left, right, date_field = st.columns([1, 1.35, 1])
-            kind = left.selectbox("Type de fichier", list(KINDS), format_func=KINDS.get)
-            keywords = right.text_input(
-                "Mots-clés",
-                placeholder="Par ex. chien, budget",
-                max_chars=120,
-            )
-            before = date_field.date_input(
-                "Modifié avant le",
-                value=None,
-                format="DD/MM/YYYY",
-                help="Laissez vide pour inclure toutes les dates.",
-            )
-            body = {
-                "operation": action,
-                "kind": kind,
-                "keywords": keywords,
-                "before": before.isoformat() if before else "",
-            }
-        else:
-            prompt = st.text_input(
-                "Votre demande",
-                placeholder="Ex. Regroupe mes vidéos de chiens",
-                max_chars=360,
-                key="natural_query",
-            )
-            body = {"prompt": prompt.strip()}
-            if action != "auto":
-                body["operation"] = action
-        options, submit = st.columns([1.6, 1], vertical_alignment="center")
-        body["semantic"] = options.checkbox(
-            "Inclure les résultats proches par le sens",
-            value=not guided,
-            help="Compare les descriptions d’images et vidéos. Les filtres de type et de date restent exacts.",
-            key="semantic_guided" if guided else "semantic_natural",
-        )
-        with submit:
-            submitted = st.form_submit_button(
-                "Afficher les fichiers ciblés",
-                width="stretch",
-                type="primary",
-                icon=":material/search:",
-            )
-
+                left, right, date_field = st.columns([1, 1.35, 1])
+                kind = left.selectbox("Type de fichier", list(KINDS), format_func=KINDS.get)
+                keywords = right.text_input(
+                    "Mots-clés", placeholder="Ex. budget annuel", max_chars=120
+                )
+                before = date_field.date_input("Modifié avant le", value=None, format="DD/MM/YYYY")
+                body = {
+                    "operation": action,
+                    "kind": kind,
+                    "keywords": keywords,
+                    "before": before.isoformat() if before else "",
+                }
+                with st.expander("Filtrer par taille ou nombre de pages"):
+                    for col, field, label in zip(
+                        st.columns(4),
+                        ("min_bytes", "max_bytes", "min_pages", "max_pages"),
+                        ("Min. en Mio", "Max. en Mio", "Min. pages PDF", "Max. pages PDF"),
+                        strict=True,
+                    ):
+                        value = col.number_input(
+                            label, min_value=0, step=1, value=None, placeholder="Libre"
+                        )
+                        if value is not None:
+                            body[field] = value * (1024**2 if field.endswith("bytes") else 1)
+            elif not manual:
+                prompt = st.text_area(
+                    "Votre demande",
+                    height=106,
+                    on_change=discard_preview,
+                    placeholder="Ex. Mets les PDF de 1 à 3 pages dans « Cours » et les vidéos de guitare dans « Musique »",
+                    max_chars=360,
+                    key="natural_query",
+                    label_visibility="collapsed",
+                )
+                body = {"prompt": prompt.strip()}
+            options, submit = st.columns([2.15, 1], vertical_alignment="center")
+            with options, st.container(horizontal=True, vertical_alignment="center"):
+                if not guided and not manual:
+                    with st.popover("Action", icon=":material/tune:"):
+                        actions = {"auto": "Détection automatique", **ACTIONS}
+                        action = st.radio(
+                            "Forcer une action",
+                            list(actions),
+                            format_func=actions.get,
+                            key="natural_action",
+                            on_change=discard_preview,
+                        )
+                    if action != "auto":
+                        body["operation"] = action
+                        st.caption(ACTIONS[action])
+                if DEMO:
+                    body["semantic"] = False
+                    st.caption("Démo sans Ollama · noms, dates, tailles et pages PDF")
+                else:
+                    body["semantic"] = st.checkbox(
+                        "Inclure les résultats proches par le sens",
+                        value=not guided,
+                        help="Compare les descriptions visuelles. Le type, la taille, la date et les pages restent des critères stricts.",
+                        on_change=discard_preview if natural else None,
+                        key="semantic_" + mode,
+                    )
+            with submit:
+                show_files = st.button if natural else st.form_submit_button
+                submitted = show_files(
+                    "Afficher les fichiers ciblés",
+                    width="stretch",
+                    type="primary",
+                    icon=":material/search:",
+                )
+        if not guided and not manual:
+            with st.container(horizontal=True, key="sf_samples", vertical_alignment="center"):
+                st.caption("Essayer")
+                for label, example, icon in (
+                    (
+                        "Trier en 3 dossiers",
+                        "Mets les PDF de moins de deux pages dans « Courts », les images de vêtements ou chaussures dans « Mode » et les vidéos avec une guitare dans « Musique »",
+                        "folder_copy",
+                    ),
+                    ("Doublons", "Trouve les doublons", "difference"),
+                    ("Vieux PowerPoint", "Trouve les PowerPoint de plus de deux ans", "history"),
+                    ("Par type", "Trie mes fichiers par type", "category"),
+                ):
+                    st.button(
+                        label, on_click=use_example, args=(example,), icon=f":material/{icon}:"
+                    )
     selection_key = (library_id, mode)
     if submitted:
-        st.session_state.pop("file_selection", None)
-        if not guided and not body["prompt"]:
-            st.warning("Saisissez une demande.")
-            return
-        with st.spinner("Préparation de la sélection…"):
-            result = api(
-                f"/libraries/{library_id}/selection",
-                "POST",
-                body,
-                recoverable=True,
-                read_timeout=300 if not guided else 30,
-            )
-        if result is not None:
-            st.session_state["file_selection"] = (selection_key, result)
+        discard_preview()
+        if body.get("prompt") != "":
+            with st.spinner("Recherche dans l’inventaire…"):
+                result = api(
+                    f"/libraries/{library_id}/selection",
+                    "POST",
+                    body,
+                    recoverable=True,
+                    read_timeout=300,
+                )
+            if result is not None:
+                st.session_state["file_selection"] = (selection_key, result)
+            elif not manual:
+                st.info(
+                    "Pour définir plusieurs groupes sans interprétation automatique, choisissez Par dossiers."
+                )
+        else:
+            st.warning("Saisissez une demande ou choisissez un exemple.")
     saved = st.session_state.get("file_selection")
     if saved and saved[0] == selection_key:
-        with st.container(border=True, key="sf_results"):
-            result = saved[1]
-            if "groups" in result:
-                groups = result["groups"]
-                if groups[0].get("planner") == "ollama":
-                    st.info(
-                        "Plan proposé par Ollama. Vérifiez les critères et sélectionnez les fichiers à copier dans chaque groupe."
-                    )
-                    for group in groups:
-                        rule = group["criteria"]
-                        details = [KINDS[rule["kind"]]]
-                        if rule["keywords"]:
-                            details.append(rule["keywords"])
-                        if "min_pages" in rule:
-                            details.append(f"minimum {rule['min_pages']} page(s)")
-                        if "max_pages" in rule:
-                            details.append(f"maximum {rule['max_pages']} page(s)")
-                        st.text(f"{group['destination']} · " + " · ".join(details))
-                if "library_name" in result:
-                    st.caption(
-                        f"Dossier analysé · {result['library_name']} · {result['inventory_count']} fichiers"
-                    )
-                    if not any(group["total"] for group in groups):
-                        st.info(
-                            "Vérifiez le dossier actif en haut de la page, puis relancez la recherche."
-                        )
-                if result["unknown_pdf_pages"]:
+        result = saved[1]
+        groups = result.get("groups", [])
+        first = groups[0] if groups else result
+        if first["scan_id"] != scan["id"]:
+            st.info(
+                "Inventaire actualisé. Relancez la recherche pour utiliser les fichiers à jour."
+            )
+        else:
+            with st.container(border=True, key="sf_results"):
+                if result.get("unknown_pdf_pages") and any(
+                    "min_pages" in g["criteria"] or "max_pages" in g["criteria"]
+                    for g in (groups or [result])
+                ):
                     st.warning(
-                        f"{result['unknown_pdf_pages']} PDF sans nombre de pages connu. Relancez Analyser. Les PDF protégés, illisibles ou de plus de 16 Mio sont exclus du tri par longueur."
+                        f"{result['unknown_pdf_pages']} PDF sans pagination lisible exclus du filtre de longueur."
                     )
-                if any(g["criteria"].get("max_pages") == 0 for g in groups):
-                    st.info(
-                        "« Moins d’une page » signifie strictement moins de 1. Pour inclure les PDF d’une page, écrivez « une page maximum »."
-                    )
-                index = st.radio(
-                    "Dossier à vérifier",
-                    range(len(groups)),
-                    format_func=lambda i: f"{groups[i]['destination']} ({groups[i]['total']})",
-                    key=f"group_choice_{library_id}_{groups[0]['scan_id']}",
-                    horizontal=True,
-                )
-                result = groups[index]
-            show_selection(result, api)
+                if (
+                    not groups
+                    and result["criteria"]["operation"] in ("group", "move")
+                    and not result["needs_clarification"]
+                ):
+                    groups = [
+                        dict(
+                            result,
+                            destination=KINDS[result["criteria"]["kind"]]
+                            + " "
+                            + result["criteria"]["keywords"],
+                        )
+                    ]
+                if groups:
+                    review_groups(groups, api, KINDS, info["folders"], show_details, library_id)
+                else:
+                    show_selection(result, api, library_id)
+    with st.container(key="sf_overview"):
+        storage(info)
 
 
-def show_selection(result, api):
+def show_selection(result, api, library_id=None):
     criteria = result["criteria"]
     st.subheader("Résultats" if criteria["operation"] == "search" else "Aperçu de l’action")
     st.caption(f"{ACTIONS[criteria['operation']]} · {KINDS[criteria['kind']]}")
     for field, label in (("min_pages", "Minimum de pages"), ("max_pages", "Maximum de pages")):
         if field in criteria:
             st.caption(f"{label} · {criteria[field]}")
+    for field, label in (("min_bytes", "Taille minimale"), ("max_bytes", "Taille maximale")):
+        if field in criteria:
+            st.caption(f"{label} · {size(criteria[field])}")
     if criteria.get("subjects"):
         st.text("Au moins un sujet · " + " ou ".join(criteria["subjects"]))
     elif criteria["keywords"]:
@@ -228,7 +322,9 @@ def show_selection(result, api):
         st.warning("L’inventaire est partiel. La sélection peut manquer des fichiers.")
     if not result["items"]:
         st.write("Aucun fichier dans cet inventaire ne correspond à ces critères.")
-        if criteria["keywords"]:
+        if DEMO:
+            st.caption("Essayez « Trier en 3 dossiers » ou parcourez les noms dans Fichiers.")
+        elif criteria["keywords"]:
             st.caption("Pour rechercher dans le contenu, lancez une analyse avec l’option Ollama.")
         return
 
@@ -245,6 +341,7 @@ def show_selection(result, api):
             {
                 "Fichier": item["path"],
                 "Type": KINDS.get(item["category"], item["category"]),
+                "Taille": size(item["size_bytes"]),
                 "Modifié le (UTC)": item["modified_at"][:10],
                 **({"Pages": item["pages"]} if "pages" in item else {}),
                 "Description": item["description"],
@@ -258,10 +355,23 @@ def show_selection(result, api):
         width="stretch",
     )
 
+    show_details(result, api, library_id)
+    if criteria["operation"] == "search" and library_id is not None:
+        st.button("Organiser cette sélection", on_click=organize_search, args=(result,))
+    else:
+        render_action(result, api)
+
+
+def organize_search(result):
+    st.session_state["file_selection"][1]["criteria"] = {**result["criteria"], "operation": "group"}
+
+
+def show_details(result, api, library_id, prefix=""):
+    ranking = result.get("ranking", {})
     # This alternative makes long names, descriptions and timestamps readable on narrow screens.
     by_path = {item["path"]: item for item in result["items"]}
     with st.expander("Détails d’un fichier"):
-        path = st.selectbox("Fichier", list(by_path), key=f"sf_detail_{result['scan_id']}")
+        path = st.selectbox("Fichier", list(by_path), key=f"{prefix}sf_detail_{result['scan_id']}")
         item = by_path[path]
         st.text(path)
         st.caption(
@@ -274,5 +384,21 @@ def show_selection(result, api):
         if item["timestamps"]:
             st.caption("Scènes : " + ", ".join(f"{value:g} s" for value in item["timestamps"]))
 
-        open_file(result["scan_id"], path, api, context="selection")
-    render_action(result, api)
+        open_file(result["scan_id"], path, api, context=prefix + "selection")
+        if library_id and ranking.get("receipt"):
+            st.caption("Ce fichier correspond-il à votre demande ?")
+            position = list(by_path).index(path)
+            for column, relevant, label in zip(
+                st.columns(2), (True, False), ("Oui, pertinent", "Hors sujet"), strict=True
+            ):
+                if column.button(
+                    label, key=f"{prefix}review_{ranking['request_id']}_{position}_{relevant}"
+                ):
+                    saved = api(
+                        f"/libraries/{library_id}/feedback",
+                        "POST",
+                        {"receipt": ranking["receipt"], "position": position, "relevant": relevant},
+                        recoverable=True,
+                    )
+                    if saved:
+                        st.success("Avis enregistré pour cette prédiction.")

@@ -3,6 +3,7 @@
 import io
 import re
 import zipfile
+from collections import Counter
 from pathlib import PurePosixPath
 from urllib.parse import urlencode
 from xml.etree import ElementTree
@@ -198,6 +199,41 @@ def gallery(scan_id, matches, api):
                 st.session_state["grid_requested"] = True
 
 
+def cleanup_advice(library_id, scan_id, files, api):
+    sizes = Counter(f["size_bytes"] for f in files if f["size_bytes"] > 0)
+    candidates = sum(count for count in sizes.values() if count > 1)
+    if not candidates:
+        return
+    with st.expander(f"Conseil de rangement · {candidates} fichiers à comparer"):
+        st.caption(
+            "Plusieurs fichiers ont la même taille. Vérifiez leur contenu avant de choisir les copies à mettre en corbeille."
+        )
+        key = f"duplicates_{library_id}_{scan_id}"
+        if st.button("Vérifier les doublons exacts", key=key):
+            result = api(
+                f"/libraries/{library_id}/selection",
+                "POST",
+                {"operation": "clean", "kind": "doublon"},
+                recoverable=True,
+                read_timeout=90,
+            )
+            if result:
+                st.session_state["duplicate_check"] = (key, result)
+        saved = st.session_state.get("duplicate_check")
+        if saved and saved[0] == key:
+            from .selection import show_selection
+
+            result = saved[1]
+            if result["scan_id"] != scan_id:
+                st.info("L’inventaire a changé. Actualisez cet écran.")
+                return
+            size = sum(item["size_bytes"] for item in result["items"])
+            st.caption(
+                f"Copies identiques affichées · {size:,} octets. La corbeille conserve les fichiers sur le disque."
+            )
+            show_selection(result, api)
+
+
 def file_browser(library_id, api):
     payload = api(f"/libraries/{library_id}/inventory")
     inventory = payload["inventory"]
@@ -207,25 +243,57 @@ def file_browser(library_id, api):
     report = inventory["report"]
     files = report["files"]
     total = len(files)
-    st.caption(f"{total} fichier(s) dans le dernier inventaire")
+    from .organize import size
+
+    info = api(f"/libraries/{library_id}/overview")
+    if info["inventory"] and info["inventory"]["id"] != inventory["id"]:
+        st.info("Nouvel inventaire disponible. Actualisez la page.")
+        return
     coverage = payload.get("coverage", {})
+    summary = f"{total} fichiers · {size(inventory['total_size_bytes'])}"
     if coverage.get("eligible"):
-        st.caption(
-            f"{coverage['described']}/{coverage['eligible']} médias décrits · "
-            f"{coverage['pending']} en attente · {coverage['failed']} en erreur"
-        )
+        summary += f"   ·   {coverage['described']}/{coverage['eligible']} médias décrits"
+    st.caption(summary)
     if report["truncated"]:
         st.warning("Cet inventaire est partiel.")
     if not files:
         st.info("Ce dossier ne contient aucun fichier dans l’inventaire.")
         return
+    all_files = files
     view = st.radio("Affichage", ["Liste", "Grille", "Texte des PDF"], horizontal=True)
     if view == "Texte des PDF":
         pdf_browser(inventory["id"], api)
         return
-    filter_text = st.text_input("Filtrer par nom ou dossier", placeholder="Par ex. CLIP ou 00-test")
+    groups = info["collections"]
+    location, keywords, types = st.columns([1.2, 1.3, 1])
+    options = (
+        ["Tout le dossier"]
+        + [f"Collection · {g['name']} ({len(g['paths'])}) · {g['id'][:5]}" for g in groups]
+        + [f"Dossier · {name}" for name in info["folders"]]
+    )
+    with location:
+        scope = st.selectbox(
+            "Emplacement",
+            options,
+            key=f"scope_{inventory['id']}",
+        )
+        scope = options.index(scope)
+        if 0 < scope <= len(groups):
+            group = groups[scope - 1]
+            paths = set(group["paths"])
+            files = [item for item in files if item["path"] in paths]
+            if group["missing"]:
+                st.warning(
+                    f"{group['missing']} lien(s) non résolu(s). Les fichiers ont changé ou ne figurent plus dans cet inventaire."
+                )
+        elif scope:
+            folder = info["folders"][scope - len(groups) - 1]
+            files = [item for item in files if item["path"].startswith(folder + "/")]
+    filter_text = keywords.text_input(
+        "Filtrer par nom ou dossier", placeholder="Par ex. CLIP ou 00-test"
+    )
     kinds = sorted({item["category"] for item in files})
-    chosen = st.multiselect("Types de fichiers", kinds, placeholder="Tous les types")
+    chosen = types.multiselect("Types de fichiers", kinds, placeholder="Tous les types")
     order = st.radio("Trier par", ["Nom", "Plus récents", "Plus volumineux"], horizontal=True)
     term = filter_text.strip().casefold()
     matches = [
@@ -241,9 +309,7 @@ def file_browser(library_id, api):
     if not matches:
         st.info("Aucun fichier ne correspond à ce nom.")
         return
-    st.caption(
-        f"{len(matches)} fichier(s) · {sum(item['size_bytes'] for item in matches) / 1024**2:,.2f} Mio"
-    )
+    st.caption(f"{len(matches)} fichier(s) · {size(sum(item['size_bytes'] for item in matches))}")
     if view == "Grille":
         gallery(inventory["id"], matches, api)
     else:
@@ -252,7 +318,8 @@ def file_browser(library_id, api):
                 {
                     "Fichier": item["path"],
                     "Modifié le": item["modified_at"][:10],
-                    "Taille (octets)": item["size_bytes"],
+                    "Taille": size(item["size_bytes"]),
+                    "Pages": item.get("pages"),
                 }
                 for item in matches
             ],
@@ -272,3 +339,4 @@ def file_browser(library_id, api):
         context="browse",
         requested=st.session_state.pop("grid_requested", False),
     )
+    cleanup_advice(library_id, inventory["id"], all_files, api)

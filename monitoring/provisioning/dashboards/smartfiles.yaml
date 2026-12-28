@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: SmartFiles
+    type: file
+    options:
+      path: /var/lib/smartfiles

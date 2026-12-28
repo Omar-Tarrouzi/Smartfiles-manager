@@ -5,6 +5,7 @@ import hmac
 import json
 import os
 import sqlite3
+import zlib
 from contextlib import closing
 from pathlib import Path
 from uuid import uuid4
@@ -16,6 +17,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import PROJECT, create_app
 from .catalog import search
+from .metrics import instrument
 
 
 def secret(name):
@@ -26,10 +28,15 @@ def secret(name):
 
 
 def protect(app, key):
+    instrument(app)
+
     @app.before_request
     def authorize():
         supplied = request.headers.get("X-Service-Key", "")
-        if request.path != "/health" and not hmac.compare_digest(supplied.encode(), key.encode()):
+        expected = app.config.get("INGEST_KEY") if request.endpoint == "ingestion" else key
+        if request.path not in ("/health", "/metrics") and (
+            not expected or not hmac.compare_digest(supplied.encode(), expected.encode())
+        ):
             return jsonify(error="Accès interne refusé."), 401
         g.trace = request.headers.get("X-Request-ID") or uuid4().hex
 
@@ -54,6 +61,7 @@ def gateway():
     key = secret("FILES")
     url = os.getenv("SMARTFILES_FILES_URL", "http://127.0.0.1:8030").rstrip("/")
     app = Flask("smartfiles")
+    instrument(app)
     app.config.update(
         MAX_CONTENT_LENGTH=16384, TRUSTED_HOSTS=["localhost", "127.0.0.1", "[::1]", "smartfiles"]
     )
@@ -123,6 +131,18 @@ def files(config=None):
         CATALOG_URL=os.getenv("SMARTFILES_CATALOG_URL", "http://127.0.0.1:8020").rstrip("/"),
         CATALOG_KEY=secret("CATALOG"),
     )
+    watch = app.config.get(
+        "WATCH_IDS", os.getenv("SMARTFILES_WATCH_IDS", "") if not app.testing else ""
+    )
+    if watch:
+        from .ingestion import register
+
+        app.config["INGEST_KEY"] = secret("INGEST")
+        register(
+            app,
+            {int(item) for item in watch.split(",")},
+            os.getenv("SMARTFILES_WATCH_MODE", "inventory"),
+        )
     return app
 
 
@@ -193,7 +213,8 @@ def catalog():
             return jsonify(error="Inventaire invalide."), 400
         with closing(sqlite3.connect(path)) as conn, conn:
             conn.execute(
-                "INSERT OR REPLACE INTO snapshots VALUES (?,?,?)", (library, version, payload)
+                "INSERT OR REPLACE INTO snapshots VALUES (?,?,?)",
+                (library, version, zlib.compress(payload, level=3)),
             )
         return "", 204
 
@@ -208,6 +229,9 @@ def catalog():
             ).fetchone()
         if row is None:
             return jsonify(error="Version absente."), 404
-        return search(json.loads(row[0]), body)
+        payload = row[0]
+        if payload.startswith(b"x"):
+            payload = zlib.decompress(payload)
+        return search(json.loads(payload), body)
 
     return app

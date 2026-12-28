@@ -5,10 +5,11 @@ from pathlib import Path
 import streamlit as st
 
 from frontend.actions import action_history
+from frontend.annotation_studio import available, studio
 from frontend.annotations import review
 from frontend.client import ApiError, call
 from frontend.file_preview import file_browser, open_file
-from frontend.selection import render_selection
+from frontend.selection import DEMO, render_selection
 
 STYLE = Path(__file__).with_name("frontend") / "studio.css"
 
@@ -80,7 +81,9 @@ def sign_in():
             st.image(str(STYLE.with_name("studio-folder.png")), width="stretch")
         with form:
             brand()
-            hero("Bienvenue", "Connectez-vous pour accéder à vos fichiers.")
+            hero("Votre espace de travail", "Connectez-vous pour retrouver vos dossiers.")
+            if DEMO:
+                st.caption("Démo Docker · utilisez les accès générés au premier démarrage.")
             with st.form("login", clear_on_submit=True):
                 username = st.text_input(
                     "Identifiant", max_chars=40, placeholder="Votre identifiant"
@@ -97,6 +100,8 @@ def sign_in():
 
 
 def header(libraries):
+    if st.session_state.pop("open_annotation", False) and available(libraries):
+        st.session_state["studio_view"] = "Annoter"
     with st.container(key="sf_header"):
         left, nav, right = st.columns([1.5, 3.3, 0.95], vertical_alignment="center")
         with left:
@@ -114,17 +119,27 @@ def header(libraries):
         with nav, st.container(key="sf_nav"):
             section = st.radio(
                 "Navigation",
-                ("Rechercher", "Fichiers", "Analyser", "Historique"),
+                ("Rechercher", "Fichiers", "Analyser", "Historique")
+                + (("Annoter",) if available(libraries) else ()),
                 horizontal=True,
                 label_visibility="collapsed",
                 key="studio_view",
             )
     titles = {
-        "Rechercher": ("Rechercher", "Décrivez votre demande ou utilisez les filtres."),
+        "Annoter": (
+            "Annotation Studio",
+            "Corpus figé · Évaluez chaque média indépendamment des suggestions de l’IA.",
+        ),
+        "Rechercher": (
+            "Que voulez-vous organiser ?",
+            "Recherchez, triez ou renommez vos fichiers. Vous gardez le dernier mot.",
+        ),
         "Fichiers": ("Mes fichiers", "Parcourez les fichiers du dernier inventaire."),
         "Analyser": (
             "Analyser un dossier",
-            "Actualisez votre inventaire et les descriptions visuelles.",
+            "Actualisez la liste des fichiers de démonstration."
+            if DEMO
+            else "Actualisez votre inventaire et les descriptions visuelles.",
         ),
         "Historique": (
             "Historique et corbeille",
@@ -133,7 +148,7 @@ def header(libraries):
     }
     library_id = None
     with st.container(key="sf_heading"):
-        if libraries and section != "Historique":
+        if libraries and section not in ("Historique", "Annoter"):
             heading, field = st.columns([2, 1], vertical_alignment="center")
             with heading:
                 hero(*titles[section])
@@ -182,7 +197,11 @@ def analyze_library(library_id):
     else:
         with st.container(border=True, key="sf_analysis_card"):
             st.subheader("Nouvelle analyse")
-            visual = st.checkbox(
+            if DEMO:
+                st.caption(
+                    "Cette démo lit les noms et métadonnées. L’analyse visuelle nécessite le profil local avec Ollama."
+                )
+            visual = not DEMO and st.checkbox(
                 "Décrire aussi les images et vidéos",
                 help="L’analyse avance par lots et réutilise les descriptions des fichiers inchangés. Jusqu’à 3 images par vidéo.",
             )
@@ -389,6 +408,21 @@ def show_report(result_id):
         st.info("Ce dossier ne contient aucun fichier admissible.")
 
 
+@st.fragment(run_every=2)
+def track_refresh(job_id):
+    job = api(f"/jobs/{job_id}", recoverable=True)
+    if job and job["state"] in ("queued", "running"):
+        st.caption("Mise à jour de l’inventaire en cours…")
+    else:
+        st.session_state.pop("refresh_job", None)
+        st.session_state["notice"] = (
+            "Inventaire actualisé après l’opération."
+            if job and job["state"] == "completed"
+            else "Relancez l’inventaire depuis Analyser."
+        )
+        st.rerun()
+
+
 st.html(STYLE)
 if notice := st.session_state.pop("notice", None):
     st.info(notice)
@@ -397,8 +431,12 @@ if not st.session_state.get("token"):
     st.stop()
 
 section, library_id = header(api("/libraries")["items"])
+if refresh_job := st.session_state.get("refresh_job"):
+    track_refresh(refresh_job)
 with st.container(key="sf_workspace"):
-    if section == "Rechercher":
+    if section == "Annoter":
+        studio(api)
+    elif section == "Rechercher":
         find_files(library_id)
     elif section == "Fichiers":
         if library_id is None:

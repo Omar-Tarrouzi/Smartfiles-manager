@@ -1,8 +1,12 @@
 """Tables persistantes : identité, droits, scans et révocation des jetons."""
 
+import base64
+import json
 import time
+import zlib
 from datetime import UTC, datetime
 
+from sqlalchemy.types import TypeDecorator
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db
@@ -39,13 +43,33 @@ class Library(db.Model):
         return {"id": self.id, "name": self.name}
 
 
+class InventoryJSON(TypeDecorator):
+    """Keep old SQLite reports readable and compress large new inventories."""
+
+    impl = db.JSON
+    cache_ok = True
+    marker = "_smartfiles_zlib_v1"
+
+    def process_bind_param(self, value, dialect):
+        if not isinstance(value, dict) or len(value.get("files", [])) < 25:
+            return value
+        raw = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+        packed = base64.b64encode(zlib.compress(raw, level=3)).decode("ascii")
+        return {self.marker: packed} if len(packed) < len(raw) * 0.85 else value
+
+    def process_result_value(self, value, dialect):
+        if isinstance(value, dict) and value.keys() == {self.marker}:
+            return json.loads(zlib.decompress(base64.b64decode(value[self.marker])))
+        return value
+
+
 class Scan(db.Model):
     __tablename__ = "scans"
     id = db.Column(db.Integer, primary_key=True)
     library_id = db.Column(db.Integer, db.ForeignKey("libraries.id"), nullable=False, index=True)
     created_at = db.Column(db.Integer, default=lambda: int(time.time()), nullable=False)
     duration_ms = db.Column(db.Integer, nullable=False)
-    report = db.Column(db.JSON, nullable=False)
+    report = db.Column(InventoryJSON(), nullable=False)
 
     def public(self, library, detail=False):
         result = {

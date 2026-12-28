@@ -145,11 +145,22 @@ class JobRunner:
                 db.session.commit()
                 checkpoint(0, force=True)
                 folder = allowed_folder(root_path, self.app.config["ALLOWED_ROOTS"])
+                options = {}
+                if self.app.extensions.get("ingestion"):
+                    previous = db.session.scalar(
+                        db.select(Scan)
+                        .where(Scan.library_id == library_id)
+                        .order_by(Scan.id.desc())
+                        .limit(1)
+                    )
+                    options["previous"] = previous.report if previous else None
+                    db.session.rollback()
                 report = analyze(
                     folder,
                     self.app.config["MAX_FILES"],
                     checkpoint=checkpoint,
                     max_entries=self.app.config["MAX_ENTRIES"],
+                    **options,
                 )
                 checkpoint(report["total_files"], force=True)
                 if mode == "vision":

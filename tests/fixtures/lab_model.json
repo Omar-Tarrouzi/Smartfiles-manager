@@ -1,0 +1,7 @@
+{
+  "features": ["semantic", "name_overlap", "description_overlap", "tag_overlap"],
+  "weights": [1, 0, 1, 0],
+  "intercept": -1,
+  "embedding": "qwen3-embedding:0.6b",
+  "threshold": 0.59
+}

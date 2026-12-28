@@ -1,0 +1,31 @@
+# Supervise the local Windows services without starting duplicate API or UI containers.
+name: smartfiles-soutenance
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./monitoring/soutenance/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+  grafana:
+    restart: "on-failure:3"
+    image: grafana/grafana:12.1.1
+    depends_on: [prometheus]
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${SMARTFILES_GRAFANA_PASSWORD:?Initialiser le fichier .env}
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DATABASE_WAL: "true"
+      GF_DATABASE_QUERY_RETRIES: "5"
+      GF_DATABASE_TRANSACTION_RETRIES: "10"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/smartfiles/soutenance.json
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/soutenance/dashboards:/var/lib/smartfiles:ro
+volumes:
+  prometheus_data:
+  grafana_data:
