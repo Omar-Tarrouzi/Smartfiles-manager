@@ -1,0 +1,87 @@
+{
+  "experience": "166014559131128103",
+  "corpus": {
+    "dataset_sha256": "5477c4b4b4f4d72516083eccec4f8409ca57dd36ada4805de83baa147f94e5e1",
+    "embedding": "qwen3-embedding:0.6b",
+    "seuil_hybride": 0.59,
+    "paires": 22,
+    "positifs": 9,
+    "requetes": 8,
+    "medias": 4
+  },
+  "modeles": [
+    {
+      "nom": "01 · Fréquence de référence",
+      "run": "13244aa93aa04b78bb7a0da78b5c6021",
+      "precision": 0.0,
+      "rappel": 0.0,
+      "F1": 0.0,
+      "AP": 0.33540533540533546,
+      "top1_hybride": 1.0,
+      "VP": 0,
+      "FP": 0,
+      "FN": 9,
+      "VN": 13
+    },
+    {
+      "nom": "02 · Logistique sémantique",
+      "run": "bb67d90e10654fab8b94bcb94a92b7aa",
+      "precision": 1.0,
+      "rappel": 1.0,
+      "F1": 1.0,
+      "AP": 1.0000000000000002,
+      "top1_hybride": 1.0,
+      "VP": 9,
+      "FP": 0,
+      "FN": 0,
+      "VN": 13
+    },
+    {
+      "nom": "03 · Arbre de décision",
+      "run": "3e12a92ce6d2440f828a7f1deaa9b061",
+      "precision": 1.0,
+      "rappel": 1.0,
+      "F1": 1.0,
+      "AP": 1.0,
+      "top1_hybride": 1.0,
+      "VP": 9,
+      "FP": 0,
+      "FN": 0,
+      "VN": 13
+    },
+    {
+      "nom": "04 · Logistique à quatre signaux",
+      "run": "29b95a6a690b47e299b00ade2eac833a",
+      "precision": 1.0,
+      "rappel": 0.7777777777777778,
+      "F1": 0.875,
+      "AP": 0.8698412698412701,
+      "top1_hybride": 1.0,
+      "VP": 7,
+      "FP": 0,
+      "FN": 2,
+      "VN": 13
+    }
+  ],
+  "identique": false,
+  "version": "261fe1a36dffa444",
+  "recherche": "518905895006574225",
+  "moteurs": {
+    "lexical": {
+      "run": "d708654d13874ee3b06082f7d7518ace",
+      "precision": 1.0,
+      "recall": 0.333,
+      "exact_sets": 4,
+      "faux_positifs": 0,
+      "manques": 6
+    },
+    "hybrid": {
+      "run": "86ac67a4210543a1ab091d434b1daf24",
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact_sets": 8,
+      "faux_positifs": 0,
+      "manques": 0
+    }
+  }
+}

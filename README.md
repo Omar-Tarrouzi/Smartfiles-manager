@@ -1,5 +1,41 @@
 # SmartFiles
 
+[Rapport de projet](docs/rapport/SmartFiles.pdf) · [Schéma de soutenance](docs/rapport/Vue-ensemble.pdf) · [Démarrer et consulter MLflow et Grafana](docs/rapport/README.md)
+
+## Essayer SmartFiles en local avec Docker
+
+Avec Git, Docker et Docker Compose v2, lancez ces commandes dans un terminal. Le premier démarrage télécharge les dépendances. Aucun fichier `.env`, modèle IA ou compte préalable n’est nécessaire.
+
+```sh
+git clone https://github.com/Omar-Tarrouzi/Smartfiles-manager.git
+cd Smartfiles-manager
+docker compose -f compose.demo.yaml up -d --build --wait
+docker compose -f compose.demo.yaml exec -T files cat /state/acces.txt
+```
+
+1. Ouvrez [SmartFiles sur ce PC](http://127.0.0.1:18502) avec le compte et le mot de passe que la dernière commande affiche. Le mot de passe est généré une fois pour cette installation.
+2. Dans **Demande libre**, choisissez **Trier en 3 dossiers** puis **Afficher les fichiers ciblés**. Le premier inventaire comprend 18 fichiers. Vérifiez les trois groupes avant de confirmer, en laissant le PDF de trois pages hors de la sélection.
+
+   | Groupe | Fichier attendu | Critère vérifié |
+   |---|---|---|
+   | Courts | `documents/demo-1.pdf` | Une seule page |
+   | Mode | `vision/vetements-tshirt.png` | Image et nom de fichier |
+   | Musique | `vision/guitare.mp4` | Vidéo et nom de fichier |
+
+3. Essayez **Vieux PowerPoint** (deux archives) et **Doublons** (une copie CSV dont le contenu est identique).
+
+Cette démo lance Studio, la passerelle, le service Fichiers et le Catalogue. Elle utilise les noms et les métadonnées de fichiers fictifs déjà inventoriés. Les changements restent dans les volumes Docker, sans accès à vos dossiers personnels. L’analyse visuelle par Ollama, l’entraînement et les tableaux de bord sont proposés séparément dans le [guide de soutenance](docs/rapport/README.md).
+
+Pour arrêter les services en conservant le compte, les fichiers et l'historique, exécutez `docker compose -f compose.demo.yaml down`. Pour redémarrer ou appliquer une mise à jour du code, relancez la commande `up` ci-dessus.
+
+## Documentation
+
+[Démo du tri en plusieurs dossiers, choix de stockage et questions de soutenance](docs/RANGEMENT.md)
+
+**[Guide de soutenance · services, ports, preuves et questions du professeur](docs/SOUTENANCE.md)**
+
+**[Cahier des charges, choix techniques, dataset et entraînement](docs/CAHIER_DES_CHARGES.md)**
+
 Projet Déploiement Développement Web, 5IAD G1. Version 0.4 avec **analyse visuelle locale des images et vidéos**.
 
 SmartFiles inventorie un dossier autorisé, puis décrit ses images et des scènes
@@ -7,6 +43,8 @@ SmartFiles inventorie un dossier autorisé, puis décrit ses images et des scèn
 les descriptions, les mots-clés et leurs horodatages.
 
 ## Architecture microservices
+
+[Ingestion automatique et supervision](docs/INGESTION.md) · Activer Watchdog, Prefect, Prometheus et Grafana sur les bibliothèques de son choix.
 
 [Guide du lot 2 et schéma](docs/MICROSERVICES.md) · Studio → passerelle Flask → Fichiers → Catalogue → Classement optionnel. Docker Compose démarre le mode distribué. Le guide détaille aussi le lancement des processus Windows.
 

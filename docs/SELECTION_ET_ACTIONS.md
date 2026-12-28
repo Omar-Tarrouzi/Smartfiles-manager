@@ -1,6 +1,6 @@
 # Rechercher et agir sur ses fichiers
 
-## Demo en deux parcours
+## Démonstration sur une copie de travail
 
 1. Dans **Analyser**, activez les descriptions visuelles, puis analysez Demo.
    Dans **Rechercher → Demande libre**, écrivez « Regroupe mes vidéos de chiens ».
@@ -13,6 +13,13 @@
    Après confirmation, ouvrez **Historique → Opérations et corbeille** et restaurez-les.
 4. Dans **Guidé → Nettoyer → Doublons exacts**, consultez les fichiers identiques
    et la copie conservée avant de choisir les fichiers à mettre en corbeille.
+5. Saisissez « Renomme mes photos ». Sélectionnez une photo, ajustez le nom sans extension,
+   puis vérifiez le chemin proposé. Confirmez et restaurez depuis **Historique → Opérations et corbeille**.
+6. Saisissez « Déplace les PDF de deux pages maximum dans un dossier ». Choisissez les fichiers et
+   le nom du nouveau dossier. Après restauration, le dossier créé reste disponible, même vide.
+
+Les déplacements et les renommages nécessitent des liens physiques sur le même volume.
+Le montage Docker de démonstration est en lecture seule. Utilisez une bibliothèque temporaire accessible en écriture.
 
 ## Comportement et limites
 

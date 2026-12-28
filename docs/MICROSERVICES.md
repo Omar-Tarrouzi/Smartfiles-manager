@@ -51,4 +51,4 @@ Lancer `uv run python -m pytest tests/test_services.py -q`. Le test utilise des 
 
 Avec Compose, lancer une recherche, puis `docker compose stop catalog`. La sélection doit renvoyer 503 et les bibliothèques rester accessibles. Relancer avec `docker compose start catalog` et refaire la recherche.
 
-La synchronisation se fait à la demande après analyse. La surveillance automatique du disque, Prefect et les métriques Prometheus/Grafana relèvent du lot suivant.
+La synchronisation par défaut se fait à la demande après analyse. Le [lot 3 optionnel](INGESTION.md) ajoute la surveillance automatique, Prefect et la supervision Prometheus/Grafana.

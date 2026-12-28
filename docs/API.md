@@ -19,7 +19,7 @@ Base locale : `http://127.0.0.1:5000/api/v1`. Les routes privées nécessitent
 | GET /libraries/{library_id}/inventory | 200 : dernier inventaire ou null |
 | GET /scans/{scan_id}/file?path=… | 200 : fichier inventorié, 409 s’il a changé, 413 au-delà de 16 Mio |
 | GET /scans/{scan_id} | 200 : résultat avec rapport |
-| POST /scans/{scan_id}/actions | 201 : préparer un plan de copie ou de mise en corbeille |
+| POST /scans/{scan_id}/actions | 201 · Préparer une copie, une mise en corbeille, un déplacement ou un renommage |
 | POST /actions/{action_id}/execute | 200 : exécuter un plan confirmé, avec les résultats par fichier |
 | POST /actions/{action_id}/restore | 200 : restaurer les fichiers disponibles sans écraser |
 | GET /actions | 200 : les 100 dernières opérations effectuées du compte |
@@ -31,12 +31,19 @@ explicite dans `operation` est prioritaire sur celle proposée par le modèle. `
 et `before` sont facultatifs en mode guidé. L’API renvoie au plus 100 lignes, le nombre total et
 l’identifiant de l’inventaire. Une demande ambiguë renvoie `needs_clarification` avec une question.
 Une bibliothèque sans inventaire renvoie 409. Cette route effectue uniquement une lecture.
-`semantic: true` permet la recherche par sens pour Rechercher et Regrouper.
+`semantic: true` permet la recherche par sens pour Rechercher, Regrouper, Déplacer et Renommer.
 `kind: "doublon"` compare des contenus identiques et indique le fichier conservé.
 `coverage` expose le nombre de médias compatibles, décrits, en attente et en erreur.
 
-La préparation attend `operation`, `paths` (chemins présents dans le scan) et
-`destination` pour le regroupement. La destination est un nouveau dossier enfant.
+La préparation attend `operation` et `paths` (chemins présents dans le scan).
+Pour une copie (`group`) ou un déplacement (`move`), indiquer `destination`, le nom d’un nouveau dossier enfant.
+Pour `rename`, fournir dans `names` un nom sans point ni extension par chemin, dans le même ordre.
+Le serveur conserve le dossier et l’extension. Le champ `target` de chaque élément indique la cible d’un renommage ou d’un déplacement.
+
+```json
+{"operation":"rename","paths":["sub/photo.jpg"],"names":["guitare-rouge"]}
+```
+
 Exécution et restauration attendent exactement `{"confirm":true}`. Le plan expire
 après 30 minutes. Le statut et les résultats par fichier sont conservés en base.
 
@@ -76,3 +83,7 @@ Les réponses API sont `Cache-Control: no-store`. La lecture et l’analyse ne m
 Public : GET /health (état du processus, pas une garantie de disponibilité du disque/DB), GET /
 (ancienne interface HTML). POST /scan historique : 410. Usage local ; HTTPS et protections contre
 les tentatives répétées restent à ajouter avant une exposition publique.
+
+## Corrections du classement
+
+POST /api/v1/libraries/{library_id}/feedback attend le jeton utilisateur et les champs receipt, position (à partir de zéro) et relevant (booléen). Le reçu signé de la recherche expire après 30 minutes. Le service de classement expose POST /feedback et GET /evaluation avec X-API-Key. Les corrections sont remplaçables et le score de Brier est calculé sur les réponses disponibles par version.

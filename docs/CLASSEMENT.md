@@ -1,6 +1,6 @@
 # Service de classement · mode observation
 
-Le service FastAPI charge les coefficients exportés par la régression logistique de scikit-learn. Le fichier JSON est lu au démarrage et son empreinte SHA-256 abrégée identifie la version. Un nouvel entraînement prend effet au redémarrage du service.
+Le service FastAPI charge les coefficients exportés par la régression logistique de scikit-learn. Le fichier JSON est lu au démarrage et son empreinte SHA-256 abrégée identifie la version. Pour un modèle existant, sélectionner explicitement une version avec scripts.registry promote puis redémarrer le service.
 
 ## Démarrage local
 
@@ -31,4 +31,4 @@ docker compose --profile ranking up -d --build --wait ranking
 docker compose --profile ranking ps
 ```
 
-Pour connecter Flask exécuté dans Compose, définir `$env:RANKING_COMPOSE_URL = "http://ranking:8010"` puis lancer `docker compose --profile ranking up -d --build`. Le port du service reste interne au réseau Compose. Le modèle est monté en lecture seule et le journal SQLite est dans le volume ranking_state. Le profil ne configure pas Ollama dans le conteneur Flask. La démonstration de bout en bout avec les descriptions du PC utilise le lancement Windows ci-dessus.
+Pour connecter Flask exécuté dans Compose, définir `$env:RANKING_COMPOSE_URL = "http://ranking:8010"` puis lancer `docker compose --profile ranking up -d --build`. Le port du service reste interne au réseau Compose. Le modèle est monté en lecture seule et le journal SQLite est dans le volume ranking_state. Compose utilise host.docker.internal pour joindre Ollama sur l’hôte. La démonstration de bout en bout avec les descriptions du PC utilise le lancement Windows ci-dessus.

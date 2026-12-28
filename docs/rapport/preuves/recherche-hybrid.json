@@ -1,0 +1,86 @@
+{
+  "precision": 1.0,
+  "recall": 1.0,
+  "exact_sets": 8,
+  "queries": [
+    {
+      "query": "chien",
+      "status": "used",
+      "seconds": 0.063,
+      "found": [
+        "00-test/CLIP_101.mp4",
+        "00-test/CLIP_102.mp4"
+      ],
+      "false_positives": [],
+      "missed": []
+    },
+    {
+      "query": "canid\u00e9 avec collier",
+      "status": "used",
+      "seconds": 0.053,
+      "found": [
+        "00-test/CLIP_101.mp4",
+        "00-test/CLIP_102.mp4"
+      ],
+      "false_positives": [],
+      "missed": []
+    },
+    {
+      "query": "animal de compagnie",
+      "status": "used",
+      "seconds": 0.023,
+      "found": [
+        "00-test/CLIP_101.mp4",
+        "00-test/CLIP_102.mp4"
+      ],
+      "false_positives": [],
+      "missed": []
+    },
+    {
+      "query": "voilier",
+      "status": "used",
+      "seconds": 0.024,
+      "found": [
+        "vision/VID_042.mp4"
+      ],
+      "false_positives": [],
+      "missed": []
+    },
+    {
+      "query": "embarcation \u00e0 voiles",
+      "status": "used",
+      "seconds": 0.073,
+      "found": [
+        "vision/VID_042.mp4"
+      ],
+      "false_positives": [],
+      "missed": []
+    },
+    {
+      "query": "bicyclette au cadre rouge",
+      "status": "used",
+      "seconds": 0.005,
+      "found": [
+        "vision/IMG_001.jpg"
+      ],
+      "false_positives": [],
+      "missed": []
+    },
+    {
+      "query": "chat sur un canap\u00e9",
+      "status": "used",
+      "seconds": 0.017,
+      "found": [],
+      "false_positives": [],
+      "missed": []
+    },
+    {
+      "query": "skieur sur une piste enneig\u00e9e",
+      "status": "used",
+      "seconds": 0.013,
+      "found": [],
+      "false_positives": [],
+      "missed": []
+    }
+  ]
+}

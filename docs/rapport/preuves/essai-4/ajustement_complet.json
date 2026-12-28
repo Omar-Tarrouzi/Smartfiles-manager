@@ -1,0 +1,15 @@
+{
+  "variables": [
+    "semantic",
+    "name_overlap",
+    "description_overlap",
+    "tag_overlap"
+  ],
+  "poids": [
+    1.246644968305068,
+    0.0,
+    0.6335114871444805,
+    1.2439499191061365
+  ],
+  "constante": -1.2562397902367852
+}

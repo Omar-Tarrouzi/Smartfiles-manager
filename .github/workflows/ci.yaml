@@ -17,4 +17,19 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen --group ranking
       - run: uv run ruff check .
+      - run: python docs/rapport/verifier.py
       - run: uv run --group ranking pytest -q
+  deployment-lab:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - run: bash scripts/lab.sh tests/fixtures/lab_model.json
+      - if: always()
+        run: kind delete cluster --name smartfiles

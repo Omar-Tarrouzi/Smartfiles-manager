@@ -1,0 +1,23 @@
+query,position,target,score_hors_pli
+chien,1,1,0.230769
+chien,0,1,0.230769
+chien,-1,0,0.230769
+canidé avec collier,0,1,0.230769
+canidé avec collier,1,1,0.230769
+canidé avec collier,-1,0,0.230769
+animal de compagnie,1,1,0.230769
+animal de compagnie,0,1,0.230769
+animal de compagnie,-1,0,0.230769
+voilier,-1,0,0.4375
+voilier,-1,0,0.4375
+voilier,0,1,0.4375
+embarcation à voiles,-1,0,0.4375
+embarcation à voiles,-1,0,0.4375
+embarcation à voiles,0,1,0.4375
+bicyclette au cadre rouge,0,1,0.380952
+chat sur un canapé,-1,0,0.473684
+chat sur un canapé,-1,0,0.473684
+chat sur un canapé,-1,0,0.473684
+skieur sur une piste enneigée,-1,0,0.473684
+skieur sur une piste enneigée,-1,0,0.473684
+skieur sur une piste enneigée,-1,0,0.473684

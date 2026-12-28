@@ -1168,7 +1168,9 @@
                           "search",
                           "clean",
                           "delete",
-                          "group"
+                          "group",
+                          "move",
+                          "rename"
                         ]
                       },
                       "kind": {
@@ -1201,7 +1203,9 @@
                           "search",
                           "clean",
                           "delete",
-                          "group"
+                          "group",
+                          "move",
+                          "rename"
                         ]
                       },
                       "prompt": {
@@ -1341,6 +1345,8 @@
                     "type": "string",
                     "enum": [
                       "group",
+                      "move",
+                      "rename",
                       "clean",
                       "delete"
                     ]
@@ -1354,8 +1360,16 @@
                       "type": "string"
                     }
                   },
+                  "names": {
+                    "type": "array",
+                    "description": "Renommage uniquement. Un nom sans extension par chemin, dans le même ordre.",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {"type": "string", "minLength": 1, "maxLength": 80}
+                  },
                   "destination": {
                     "type": "string",
+                    "description": "Nom du nouveau dossier pour group ou move.",
                     "maxLength": 80
                   }
                 },
@@ -1442,7 +1456,7 @@
     },
     "/api/v1/actions/{action_id}/restore": {
       "post": {
-        "summary": "Restaurer depuis la corbeille",
+        "summary": "Restaurer un fichier supprimé, déplacé ou renommé",
         "parameters": [
           {
             "name": "action_id",

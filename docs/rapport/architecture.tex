@@ -1,0 +1,41 @@
+% Schéma vectoriel du chemin d'une requête, coordonnées en cm.
+\newcommand{\service}[7]{%
+\panel{#3}{#1}{#2}{#1+5.3}{#2+2.68}
+\putt{#1+.31}{#2+.28}{4.8}{#4}{\sz{9}{11}\bfseries #5}
+\putt{#1+.30}{#2+.91}{4.8}{Navy}{\sz{14}{16}\bfseries #6}
+\putt{#1+.31}{#2+1.72}{4.72}{Grey}{\sz{9.5}{11.6}#7}}
+\newcommand{\markat}[3]{\node[inner sep=0pt] at (#1,#2) {\includegraphics[width=.66cm]{logos/#3.png}};}
+\service{1.55}{5.85}{Pale}{Sea}{STREAMLIT \quad 8502}{Interface web}{Aperçu, choix des fichiers et avis.}
+\service{7.85}{5.85}{Pale}{Sea}{FLASK \quad 5000}{Passerelle API}{Transmet le jeton JWT et la requête à Fichiers.}
+\service{14.15}{5.85}{Pale}{Sea}{FLASK \quad 8030}{Fichiers}{Vérifie les droits et exécute le plan.}
+\draw[flow] (6.85,7.19)--(7.83,7.19);
+\draw[flow] (13.15,7.19)--(14.13,7.19);
+\service{1.55}{10.24}{Ice}{Blue}{INFÉRENCE \quad 11434}{Ollama}{Décrit les scènes et calcule les vecteurs.}
+\service{7.85}{10.24}{Pale}{Sea}{FLASK \quad 8020}{Catalogue}{Filtre les fichiers et classe les résultats.}
+\service{14.15}{10.24}{Sand}{Ochre}{FASTAPI \quad 8010}{Classement}{Estime la pertinence des candidats.}
+\foreach \x/\y/\sym in {6.23/6.48/streamlit,12.53/6.48/flask,18.83/6.48/flask,6.23/10.87/ollama,12.53/10.87/flask,18.83/10.87/fastapi}{\markat{\x}{\y}{\sym}}
+\draw[flow] (15.35,8.53) -- (15.35,9.38) -- node[midway,lab] {inventaire et requête} (10.5,9.38) -- (10.5,10.21);
+\draw[aux] (17.91,8.53)--node[midway,lab]{avis}(17.91,10.21);
+\draw[flow] (7.85,11.43)--(6.88,11.43);
+\draw[flow] (13.15,11.43)--(14.12,11.43);
+\draw[aux] (14.15,7.96) -- (13.60,7.96) -- (13.60,8.95) --node[midway,lab] {images et scènes vidéo} (4.20,8.95)--(4.20,10.21);
+\newcommand{\data}[4]{\panel{Cloud}{#1}{14.21}{#1+5.30}{16.91}
+\markat{#1+.65}{14.97}{sqlite}
+\putt{#1+1.26}{14.53}{3.82}{Navy}{\sz{10.7}{12}\bfseries #2}
+\putt{#1+1.26}{15.10}{3.9}{Sea}{\sz{9.1}{10}#3}
+\putt{#1+.33}{15.81}{4.73}{Grey}{\sz{9.4}{11.8}#4}}
+\data{1.55}{Disque et SQLite}{Fichiers}{Originaux sur disque. Droits et historique en base.}
+\data{7.85}{Index SQLite}{Catalogue}{Index de recherche issu de l’inventaire.}
+\data{14.15}{Journal SQLite}{Classement}{Scores, version du modèle et avis reçus.}
+
+
+\draw[flow] (19.45,7.15) -- (19.94,7.15) -- (19.94,13.54) -- (4.2,13.54) -- (4.2,14.18);
+\foreach \c in {10.50,16.80}{
+\draw[white,line width=4pt] (\c,13.31)--(\c,13.77);
+\draw[flow] (\c,12.92)--(\c,14.18);}
+\panel{Navy}{1.55}{17.63}{19.45}{20.55}
+\putt{2.02}{18.03}{7.79}{Mint}{\sz{10.3}{12}\bfseries Ingestion automatique · profil optionnel}
+\putt{2.02}{18.79}{7.78}{white}{\sz{10}{13.2}Watchdog détecte les changements. Prefect (4200) appelle Fichiers pour lancer et suivre les tâches.}
+\draw[white!40!Navy] (10.29,18.08)--(10.29,20.11);
+\putt{10.72}{18.03}{8.46}{Mint}{\sz{10.3}{12}\bfseries Supervision · configuration de soutenance}
+\putt{10.72}{18.79}{8.23}{white}{\sz{10}{13.2}Prometheus (9090) interroge le relais local (8140). Grafana (3000) lit ces mesures. Les deux tournent dans Docker.}

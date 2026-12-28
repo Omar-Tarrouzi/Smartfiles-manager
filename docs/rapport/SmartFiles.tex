@@ -1,0 +1,181 @@
+% !TeX program = xelatex
+% Compiler deux fois avec XeLaTeX ou utiliser tectonic SmartFiles.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0pt]{geometry}
+\usepackage{fontspec,graphicx,xcolor,tikz,pdfpages,hyperref}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\IfFontExistsTF{Segoe UI}{\setmainfont{Segoe UI}}{\setmainfont{TeX Gyre Heros}}
+\IfFontExistsTF{Segoe UI Semibold}{\newfontfamily\sfstrong{Segoe UI Semibold}}{\newcommand\sfstrong{\bfseries}}
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}}{\setmonofont{Latin Modern Mono}}
+\pagestyle{empty}
+\hyphenpenalty=10000\exhyphenpenalty=10000
+\definecolor{Navy}{HTML}{112B39}
+\definecolor{Deep}{HTML}{084B49}
+\definecolor{Sea}{HTML}{006E60}
+\definecolor{Mint}{HTML}{AEEDD4}
+\definecolor{Pale}{HTML}{E3F4EE}
+\definecolor{Sand}{HTML}{FFF0DA}
+\definecolor{Ochre}{HTML}{935008}
+\definecolor{Gold}{HTML}{FFC470}
+\definecolor{Grey}{HTML}{475F69}
+\definecolor{Line}{HTML}{D2DFDD}
+\definecolor{Cloud}{HTML}{F2F6F6}
+\definecolor{Blue}{HTML}{305A96}
+\definecolor{Ice}{HTML}{E9F0FA}
+\hypersetup{colorlinks=true,urlcolor=Sea,pdftitle={SmartFiles | Rapport de projet},pdfauthor={Omar Tarrouzi}}
+\newcommand{\sz}[2]{\fontsize{#1}{#2}\selectfont}
+\newcommand{\putt}[5]{\node[anchor=north west,inner sep=0pt,outer sep=0pt,text width=#3cm,align=left,text=#4] at (#1,#2) {#5};}
+\newcommand{\midtext}[5]{\node[anchor=north,inner sep=0pt,outer sep=0pt,text width=#3cm,align=center,text=#4] at (#1,#2) {#5};}
+\newcommand{\txt}[4]{\putt{#1}{#2}{#3}{Navy}{\sz{11.2}{15.5}#4}}
+\newcommand{\noteat}[4]{\putt{#1}{#2}{#3}{Grey}{\sz{9.6}{13}#4}}
+\newcommand{\kicker}[4]{\putt{#1}{#2}{15}{#3}{\sz{9}{11}\bfseries #4}}
+\newcommand{\panel}[5]{\fill[#1,rounded corners=8pt] (#2,#3) rectangle (#4,#5);}
+\newcommand{\ruleat}[1]{\draw[Line,line width=.6pt] (1.55,#1)--(19.45,#1);}
+\newcommand{\titleat}[2]{\putt{1.55}{2.55}{18}{Navy}{\sz{26}{29}\bfseries #1}
+\putt{1.57}{3.98}{17.7}{Grey}{\sz{12}{16.3}#2}}
+\newcommand{\sect}[2]{\putt{1.55}{#1}{17.8}{Navy}{\sz{15}{19}\bfseries #2}}
+\newcommand{\pagehead}[2]{\null
+\begin{tikzpicture}[remember picture,overlay,x=1cm,y=-1cm]
+\begin{scope}[shift={(current page.north west)}]
+\panel{Sea}{1.55}{.92}{2.39}{1.76}
+\fill[white] (1.74,1.18)--(1.91,1.18)--(1.99,1.26)--(2.21,1.26)--(2.21,1.52)--(1.74,1.52)--cycle;
+\draw[Sea,line width=.85pt] (1.84,1.37)--(2.10,1.37);
+\putt{2.66}{1.015}{8}{Navy}{\sz{13}{14}\bfseries SmartFiles}
+\node[anchor=east,text=Sea,inner sep=0pt] at (19.45,1.35) {\sz{9.2}{11}\bfseries #2};
+\ruleat{2.06}
+\ruleat{27.83}
+\putt{1.55}{28.15}{16}{Grey}{\sz{9}{10}Omar Tarrouzi \enspace / \enspace 5IAD G1 \enspace / \enspace Déploiement et développement web}
+\node[anchor=east,text=Sea,inner sep=0pt] at (19.45,28.36) {\sz{10}{11}\bfseries 0#1 \enspace / \enspace 08};
+}
+\newcommand{\pageend}{\end{scope}\end{tikzpicture}\clearpage}
+\tikzset{flow/.style={-{Stealth[length=5.3pt,width=5pt]},draw=Sea,line width=1.15pt,rounded corners=4pt},aux/.style={flow,draw=Blue,dashed},lab/.style={fill=white,inner sep=2pt,font=\sz{9.1}{10}\sfstrong,text=Grey}}
+\newcommand{\linkto}[2]{\href{#1}{\underline{#2}}}
+\begin{document}
+\pagehead{1}{01 \quad CAHIER DES CHARGES}
+\panel{Navy}{1.55}{2.68}{19.45}{9.49}
+\kicker{2.28}{3.26}{Mint}{ASSISTANT LOCAL DE GESTION DE FICHIERS}
+\putt{2.21}{4.01}{13.8}{white}{\sz{29}{33}\bfseries Retrouver par le contenu,\\ranger après vérification}
+\putt{2.29}{7.18}{12}{white}{\sz{12}{16.7}SmartFiles retrouve des fichiers par leur contenu. L’utilisateur peut les regrouper, les renommer ou les mettre à la corbeille.}
+% Illustration vectorielle originale du dossier et des trois médias
+\begin{scope}[shift={(14.46,4.18)}]
+\fill[Sea,rounded corners=4pt] (0,1)--(1,1)--(1.35,1.38)--(3.63,1.38)--(3.63,3.96)--(0,3.96)--cycle;
+\begin{scope}[rotate=-9]
+\panel{Gold}{.02}{.62}{1.5}{2.96}
+\draw[Navy,line width=1.25pt] (.29,1.02)--(1.13,1.02) (.29,1.31)--(1.13,1.31) (.29,1.6)--(.85,1.6);
+\end{scope}
+\panel{white}{1.23}{.02}{2.79}{2.97}
+\fill[Deep] (1.5,1.3)--(1.98,.76)--(2.2,1.01)--(2.45,.83)--(2.6,1.3)--cycle;
+\fill[Gold] (2.32,.49) circle[radius=.15cm];
+\begin{scope}[shift={(2.48,.59)},rotate=10]
+\panel{Mint}{0}{0}{1.23}{2.38}
+\fill[Deep] (.38,.44)--(.94,.78)--(.38,1.12)--cycle;
+\end{scope}
+\fill[Mint,rounded corners=5pt] (0,2.07)--(3.91,1.78)--(3.65,4.04)--(0,4.04)--cycle;
+\draw[Deep,line width=2.3pt,line cap=round] (1.37,2.93)--(1.7,3.23)--(2.32,2.55);
+\end{scope}
+\sect{10.15}{Une demande, trois destinations}
+\txt{1.56}{11.13}{17.6}{« Mets les PDF de moins de deux pages dans Courts, les images de vêtements ou chaussures dans Mode et les vidéos avec une guitare dans Musique. »}
+\foreach \x/\colorbox/\colortext/\name/\qty/\labell in {1.55/Pale/Sea/Courts/1 PDF/1 page maximum,7.62/Ice/Blue/Mode/1 image/Nom du fichier,13.69/Sand/Ochre/Musique/1 vidéo/Nom du fichier}{
+\panel{\colorbox}{\x}{12.92}{\x+5.76}{16.17}
+\putt{\x+.37}{13.26}{5.05}{\colortext}{\sz{10}{12}\bfseries \name}
+\putt{\x+.37}{14.01}{5.05}{Navy}{\sz{17}{20}\bfseries \qty}
+\putt{\x+.37}{15.16}{5.2}{Grey}{\sz{9.5}{11}\labell}}
+\noteat{1.56}{16.51}{17.7}{Essai reproductible sur les 18 fichiers de la démo Docker. Le PDF de trois pages est exclu. Pour les médias, le filtre reconnaît les mots du nom. Le profil complet ajoute les descriptions visuelles et la recherche sémantique.}
+\sect{18.04}{Critères d’acceptation}
+\newcommand{\req}[3]{\ruleat{#1}
+\putt{1.6}{#1+.32}{4.58}{Sea}{\sz{11.2}{14}\bfseries #2}
+\txt{6.24}{#1+.32}{13.1}{#3}}
+\req{19.10}{Retrouver}{Saisir une demande libre ou des filtres. Distinguer une page de deux pages et signaler les PDF dont la pagination reste inconnue.}
+\req{21.03}{Décider}{Afficher les critères, ouvrir un résultat et modifier un groupe. L’utilisateur choisit les suggestions par le sens qu’il souhaite garder.}
+\req{22.96}{Organiser}{Créer une collection sans dupliquer les données, copier ou déplacer. Le plan affiche le volume à copier et bloque les conflits de noms.}
+\req{24.89}{Protéger}{Vérifier les droits et l’état des fichiers avant confirmation et exécution. Permettre de restaurer un déplacement si le chemin d’origine est libre.}
+\pageend
+\pagehead{2}{02 \quad ARCHITECTURE}
+\titleat{Du navigateur au disque}{Dans le profil complet, Streamlit sert le frontend. Le backend sépare l’accès aux fichiers, l’index de recherche et le calcul des scores. Les flèches suivent les appels.}
+\input{architecture.tex}
+\sect{21.31}{Qui peut modifier un fichier\,?}
+\newcommand{\safety}[3]{\panel{Pale}{#1}{22.51}{#1+5.61}{27.06}
+\putt{#1+.34}{22.92}{4.96}{Sea}{\sz{10}{13}\bfseries #2}
+\putt{#1+.34}{23.66}{4.95}{Navy}{\sz{10.4}{14.2}#3}}
+\safety{1.55}{01 \enspace Identité}{Le jeton JWT identifie le compte. Fichiers contrôle les accès au dossier. Une clé protège les appels internes.}
+\safety{7.70}{02 \enspace Confidentialité}{Le service de classement reçoit quatre nombres par candidat. Le journal relie chaque score à sa version.}
+\safety{13.84}{03 \enspace Confirmation}{Le plan expire après 30 minutes. Fichiers contrôle les sources et les noms avant toute écriture.}
+\pageend
+\input{parcours.tex}
+\pagehead{4}{04 \quad DONNÉES ET APPRENTISSAGE}
+\titleat{Que fait chaque modèle\,?}{Ollama exécute les modèles préentraînés de vision et de langage. La régression logistique entraînée sur place estime la pertinence d’un fichier pour une requête.}
+\newcommand{\aimodel}[4]{%
+\panel{#2}{#1}{5.77}{#1+5.74}{9.43}
+\putt{#1+.32}{6.13}{5.19}{Navy}{\sz{11.3}{14}\bfseries #3}
+\putt{#1+.32}{6.99}{5.06}{Navy}{\sz{10.25}{13.4}#4}}
+\aimodel{1.55}{Pale}{Qwen2.5-VL · 3B}{Décrit une photo ou jusqu’à trois vues par vidéo. FFmpeg extrait les vues. Une scène brève peut manquer.}
+\aimodel{7.63}{Ice}{Llama 3.2 · 3B}{Propose des critères si les règles ne suffisent pas. Le Catalogue les vérifie. L’utilisateur peut les corriger.}
+\aimodel{13.71}{Sand}{Qwen3-Embedding · 0,6B}{Encode le texte en vecteurs. La recherche combine les mots et la similarité cosinus au seuil de 0,59.}
+\sect{10.08}{D’où viennent les exemples\,?}
+\newcommand{\corpus}[5]{\ruleat{#1}
+\putt{1.62}{#1+.32}{3.7}{Sea}{\sz{10.8}{13}\bfseries #2}
+\putt{5.26}{#1+.32}{5.65}{Navy}{\sz{10.6}{13.5}#3}
+\putt{11.05}{#1+.32}{2.2}{Navy}{\sz{10.6}{13}\bfseries #4}
+\putt{13.24}{#1+.32}{6.07}{Grey}{\sz{10.1}{13}#5}}
+\corpus{11.16}{Démo évaluée}{8 requêtes sur 3 vidéos et 1 photo}{22 paires}{9 positives, 13 négatives. Les réponses sont fixées dans le code.}
+\corpus{12.93}{Corpus privé}{24 images × 9 questions et 10 vidéos × 8 questions}{296 avis}{Aucun jugement enregistré au 28 décembre. Trois images sont des copies exactes.}
+\corpus{14.83}{Après dédoublage}{21 images et 10 vidéos distinctes}{269 paires}{Une seule occurrence par contenu. Les avis sur les copies doivent concorder.}
+\ruleat{16.38}
+\noteat{1.58}{16.66}{17.72}{Une annotation répond à une seule question sur un fichier. Un clip de chien peut être pertinent pour « animal de compagnie » et hors sujet pour « voilier ». Une réponse incertaine bloque l’évaluation jusqu’à sa résolution.}
+\sect{18.04}{Du corpus figé à la version servie}
+\input{apprentissage.tex}
+\putt{1.55}{24.36}{17.85}{Navy}{\sz{11.05}{15.4}\bfseries Les quatre entrées du modèle \normalfont\sz{11.05}{15.4}sont la similarité sémantique et les proportions de mots de la requête trouvés dans le nom, la description et les étiquettes. Le service FastAPI calcule le score en parallèle. L’ordre affiché reste celui du moteur hybride.}
+\noteat{1.55}{26.56}{17.9}{Traçabilité locale \enspace DVC \texttt{snapshot-ebd6a5a23091d15a} \quad / \quad Registre MLflow \texttt{SmartFiles-ranking} · v1.}
+\pageend
+\pagehead{5}{05 \quad EXPÉRIENCES MLFLOW}
+\titleat{Quel moteur retenir pour le tri\,?}{Sur ce petit corpus, les vecteurs retrouvent des formulations que les mots seuls manquent. Le reclassement appris n’apporte aucun gain mesurable au premier rang.}
+\sect{5.77}{1 \enspace Retrouver les fichiers pertinents}
+\newcommand{\barrow}[5]{
+\putt{1.60}{#1}{4.02}{Navy}{\sz{10.6}{12}\sfstrong #2}
+\panel{Cloud}{5.95}{#1+.02}{15.37}{#1+.46}
+\panel{#3}{5.95}{#1+.02}{#4}{#1+.46}
+\putt{15.87}{#1-.06}{3.5}{#3}{\sz{11.4}{13}\bfseries #5}}
+\barrow{7.04}{Mots exacts}{Blue}{9.09}{3 / 9 \enspace 33,3\,\%}
+\barrow{8.14}{Recherche hybride}{Sea}{15.37}{9 / 9 \enspace 100\,\%}
+\txt{1.58}{9.22}{17.7}{Pour « animal de compagnie », les mots seuls manquent les deux vidéos de chiens. L’hybride les retrouve. Le résultat est complet dans 4 cas sur 8 par mots exacts et 8 sur 8 en hybride, sans faux positif dans les deux cas.}
+\sect{11.36}{2 \enspace Estimer la pertinence de chaque paire}
+\txt{1.58}{12.39}{17.7}{À chaque tour, l’une des cinq familles est exclue de l’entraînement puis évaluée. Les trois requêtes sur les chiens restent ensemble. Les mêmes médias peuvent revenir d’un tour à l’autre.}
+\panel{Navy}{1.55}{14.37}{19.45}{15.54}
+\newcommand{\rowmodel}[7]{%
+\putt{1.91}{#1}{7.62}{#2}{\sz{10.5}{12}\sfstrong #3}
+\midtext{10.67}{#1}{2.44}{#2}{\sz{10.5}{12}#4}
+\midtext{13.53}{#1}{2.44}{#2}{\sz{10.5}{12}#5}
+\midtext{16.03}{#1}{2.2}{#2}{\sz{10.5}{12}#6}
+\midtext{18.17}{#1}{2.0}{#2}{\sz{10.5}{12}#7}}
+\rowmodel{14.70}{white}{Méthode}{Précision}{Rappel}{F1}{AP}
+\rowmodel{15.90}{Navy}{Fréquence de référence}{---}{0\,\%}{0,000}{0,335}
+\ruleat{16.70}
+\rowmodel{17.01}{Navy}{Logistique · similarité seule}{100\,\%}{100\,\%}{1,000}{1,000}
+\ruleat{17.85}
+\rowmodel{18.19}{Navy}{Arbre · profondeur 2}{100\,\%}{100\,\%}{1,000}{1,000}
+\panel{Pale}{1.55}{18.98}{19.45}{20.16}
+\rowmodel{19.31}{Sea}{Logistique · quatre signaux}{100\,\%}{77,8\,\%}{0,875}{0,870}
+\noteat{1.58}{20.50}{17.78}{Chaque paire est évaluée une fois au seuil de 0,5. La référence ne prédit aucun positif. F1 combine précision et rappel. AP résume la précision à différents niveaux de rappel. Les deux scores parfaits portent sur quatre fichiers seulement.}
+\panel{Sand}{1.55}{22.53}{19.45}{25.80}
+\putt{1.99}{22.93}{16.95}{Ochre}{\sz{11.8}{15}\bfseries Pourquoi conserver la recherche hybride\,?}
+\putt{1.99}{23.75}{16.86}{Navy}{\sz{10.7}{14.3}Avec les mêmes candidats, les quatre méthodes placent un bon fichier en tête pour les six demandes positives. La régression logistique à quatre signaux est légère et ses poids sont lisibles. Elle manque deux positifs au seuil choisi et reste en observation. La similarité seule mérite un essai sur de nouveaux fichiers.}
+\putt{1.60}{26.34}{17.82}{Grey}{\sz{9.6}{12}MLflow local \quad \linkto{http://127.0.0.1:5050/\#/experiments/518905895006574225/runs}{Comparer les moteurs de recherche} \quad / \quad \linkto{http://127.0.0.1:5050/\#/experiments/166014559131128103/runs}{Voir les quatre modèles et leurs prédictions}}
+\pageend
+\input{protocole.tex}
+\pagehead{7}{07 \quad SUPERVISION ET LIVRAISON}
+\titleat{Ce que le tableau de bord prouve}{Toutes les dix secondes, Prometheus interroge les cinq services via un relais local en lecture seule. Grafana affiche les réponses et les compteurs du modèle actif.}
+\node[anchor=north west,inner sep=0pt] at (1.55,5.69) {\includegraphics[width=17.9cm]{supervision.png}};
+\panel{Pale}{1.56}{16.45}{19.44}{17.67}
+\midtext{10.50}{16.79}{17.65}{Sea}{\sz{10.7}{13}\bfseries 5 sondes sur 5 répondent \quad / \quad 0 erreur serveur sur les trois API Flask \quad / \quad 23 candidats notés}
+\putt{1.56}{18.23}{17.88}{Grey}{\sz{9.4}{12.4}Capture locale du 28 décembre 2026. Les temps de sonde incluent le relais. Ils ne mesurent pas la durée d’une recherche. \linkto{http://127.0.0.1:3000/d/smartfiles-demo}{Ouvrir Grafana} \enspace / \enspace \linkto{http://127.0.0.1:9090/targets}{Vérifier les cibles Prometheus}}
+\ruleat{19.51}
+\putt{1.56}{19.91}{8.42}{Sea}{\sz{12}{14}\bfseries 23 prédictions, aucun avis}
+\putt{1.56}{20.70}{8.34}{Navy}{\sz{10.45}{13.8}Une prédiction correspond à un candidat noté. Sans jugement humain, le score de Brier reste indéfini. Il mesurera l’écart quadratique moyen entre probabilité et réponse réelle. Evidently a été testé sur une dérive simulée.}
+\putt{10.74}{19.91}{8.72}{Sea}{\sz{12}{14}\bfseries Version et reproductibilité}
+\putt{10.74}{20.70}{8.67}{Navy}{\sz{10.45}{13.8}La \linkto{http://127.0.0.1:5050/\#/experiments/746972375614731368/runs}{version v1} est restée active. Sur le même corpus, l’écart maximal entre les poids réajustés et ceux de la v1 est d’environ 0,0037. L’origine de cet écart reste à isoler avant toute promotion.}
+\panel{Cloud}{1.55}{23.68}{19.45}{27.15}
+\putt{1.98}{24.06}{17.0}{Navy}{\sz{11.2}{13.7}\bfseries Périmètre du tableau de cours}
+\putt{1.98}{24.86}{16.97}{Grey}{\sz{10.1}{13.6}Python et uv isolent l’environnement venv. GitHub Actions exécute Ruff et pytest sur Windows et Linux. Sur ce PC, 103 tests ont réussi et un test de lien symbolique a été ignoré. Le laboratoire Bash, kind, Kubernetes et Terraform est distinct de la démo. Poetry et Feast restent hors périmètre.}
+\pageend
+\includepdf[pages=1,fitpaper=true,pagecommand={}]{Vue-ensemble.pdf}
+\end{document}

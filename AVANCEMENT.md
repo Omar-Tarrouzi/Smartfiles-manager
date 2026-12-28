@@ -1,4 +1,22 @@
-# SmartFiles Studio — Avancement au 15 décembre 2026
+# SmartFiles Studio — Avancement
+
+## Vérification du 28 décembre 2026
+
+La [démo Docker isolée](README.md) démarre avec 18 fichiers fictifs. Le regroupement a été testé sur une page de PDF, un vêtement et une vidéo de guitare. Les tests couvrent aussi les filtres de taille combinés aux pages, le refus des bornes inversées et le changement de demande avant confirmation.
+
+Le [rapport de soutenance](docs/rapport/SmartFiles.pdf) et le [schéma des services](docs/rapport/Vue-ensemble.pdf) distinguent ce profil du poste complet. Les [résultats exportés de MLflow](docs/rapport/README.md) sont vérifiables sans les données privées. Le nouveau protocole de validation reste en attente de 296 annotations. La suite Windows compte 103 tests réussis et un test ignoré faute de droits sur les liens symboliques. Les sections suivantes retracent les étapes de développement.
+
+**[Guide de soutenance · services, ports, preuves et questions du professeur](docs/SOUTENANCE.md)**
+
+## Lot 4 · Organisation des fichiers
+
+[Conformité au cahier des charges et démarche ML](docs/CAHIER_DES_CHARGES.md). Les actions Déplacer et Renommer proposent un aperçu avant confirmation et la restauration depuis l’historique. L’explorateur propose de comparer les fichiers de même taille pour repérer les doublons exacts.
+
+## Lots 2 et 3 · Services, ingestion et supervision
+
+Le [lot 2](docs/MICROSERVICES.md) sépare la passerelle, Fichiers et Catalogue. Le [lot 3](docs/INGESTION.md) ajoute un mode de surveillance optionnel. Fichiers regroupe les événements Watchdog, Prefect pilote les tâches et Catalogue reçoit les inventaires. Prometheus et Grafana suivent les trois services. Les tests sur dossier temporaire vérifient la détection d’un ajout puis d’une suppression et la mise à jour des résultats. Les métadonnées sont reparcourues, le contenu inchangé peut être réutilisé.
+
+Le tableau des outils ci-dessous distingue les intégrations disponibles des travaux restants.
 
 ## Premier microservice · classement en observation
 
@@ -44,37 +62,33 @@ Le statut « partiel » indique qu’une partie de la ligne est couverte ou que 
 
 | Outils demandés | État observé dans le dépôt | Où les intégrer |
 | --- | --- | --- |
-| Python, Pandas, scikit-learn | **Partiel.** Python porte l’application. Pandas intervient indirectement via Streamlit et figure dans le mémo du cours. Le benchmark actuel ne dépend pas de scikit-learn. | Charger les annotations avec Pandas. Dans le script d’évaluation, comparer la recherche actuelle à une référence TF-IDF et calculer précision et rappel avec scikit-learn. |
+| Python, Pandas, scikit-learn | **En place.** Préparation des données et régression logistique. | Mesurer le gain sur un corpus indépendant. |
 | Bash, venv, Poetry | **Partiel.** uv gère le projet et son environnement `.venv`. Le lancement Windows utilise PowerShell. | Ajouter un exemple Bash reproductible pour Linux. Si Poetry est exigé, documenter et tester le parcours d’installation dans une copie dédiée. |
 | Git, GitHub | **En place.** Dépôt versionné et hébergé sur GitHub. | Identifier le commit présenté en soutenance avec un tag. |
-| pytest, Pandera | **Partiel.** pytest couvre entre autres l’authentification, les tâches, la vision, la sélection et les opérations. | Valider avec Pandera le jeu annoté avant calcul des scores, notamment les identifiants de requête et de média, les étiquettes et les doublons. |
-| MLflow Tracking | **À intégrer.** Un script et un compte rendu conservent déjà les comparaisons. | Enregistrer pour chaque essai le corpus, le seuil, les versions des modèles, la précision, le rappel et la latence. |
-| MLflow Model Registry | **À intégrer.** Les modèles sont servis localement par Ollama. | Enregistrer le composant de recherche évalué avec sa configuration, ses références Ollama et son seuil. Associer une version validée à l’application. |
-| DVC avec stockage local | **À intégrer.** Le dépôt contient déjà des médias de démonstration. | Versionner un corpus d’évaluation plus large, ses annotations et ses dérivés avec un dépôt DVC local. Les bibliothèques personnelles restent hors corpus. |
-| FastAPI | **Besoin couvert par Flask.** L’API actuelle dessert déjà le studio. | Si FastAPI est imposé, isoler la prédiction de pertinence dans un petit service appelé par Flask. Conserver les permissions et les opérations sur fichiers dans Flask. |
-| Docker, Docker Compose | **Configuration présente.** Compose définit l’API et le studio. Le dossier de démo est monté en lecture seule. | Tester les opérations d’écriture sur un volume dédié contenant une copie de la démo. |
-| GitHub Actions | **CI configurée.** Le workflow lance Ruff et pytest sous Windows et Ubuntu. Le déploiement automatique reste à réaliser. | Ajouter la validation du corpus et un contrôle du score minimal avant publication d’une version. |
-| Evidently, contrôles statistiques | **Partiel.** L’évaluation compare déjà les résultats attendus et obtenus. Le suivi de dérive reste à réaliser. | Comparer un lot de référence et un lot récent par type de média, taux de descriptions vides et distribution des scores. |
-| Prometheus, Grafana | **À intégrer.** L’API fournit déjà un contrôle de santé. | Mesurer la durée des analyses, les erreurs Ollama et les médias en attente. Afficher ces indicateurs sans chemins ni noms de fichiers. |
-| Prefect | **Besoin partiellement couvert.** Un worker local gère les analyses en arrière-plan. | Orchestrer le benchmark hors ligne en trois étapes distinctes : validation des annotations, évaluation, publication des résultats. |
-| Kubernetes, Terraform, kind | **À intégrer pour le laboratoire.** Le déploiement décrit dans le dépôt utilise Compose. | Déployer l’API et le studio sur un cluster kind avec un volume de médias de démo. Reproduire les ressources du laboratoire avec Terraform. |
+| pytest, Pandera | **En place.** Tests métier et contrats HTTP, contrôle des annotations. | Étendre les tests aux pannes prolongées. |
+| MLflow Tracking | **En place.** Suivi des essais du classement. | Ajouter des mesures sur un jeu indépendant. |
+| MLflow Model Registry | **Intégré en local.** Chaque candidat est archivé et identifié par son empreinte. | Sélectionner une version et restaurer la précédente avec scripts/registry.py. |
+| DVC et stockage local | **Intégré.** scripts/freeze.py sauvegarde le dataset et les artefacts. | Git suit le pointeur dans datasets. Le stockage local conserve les données. |
+| FastAPI | **En place.** Classement en observation avec clé interne. | Valider les critères de promotion. |
+| Docker et Docker Compose | **En place.** Services séparés et volumes privés. | Mesurer le coût mémoire de la pile complète. |
+| GitHub Actions | **Configuré.** CI et déploiement de test du classement sur kind après succès sur main. | Vérifier la première exécution distante. |
+| Evidently et contrôles statistiques | **Intégré.** scripts/drift.py compare des distributions de scores. | Examiner les retours tardifs et le score de Brier par version via /evaluation. |
+| Prometheus et Grafana | **Lot 3.** Collecte de trois services et tableau de bord provisionné. | Ajouter le classement et les alertes. |
+| Prefect | **Lot 3.** Le flux fait avancer les tâches depuis une API privée de Fichiers. | Mesurer le délai entre le dépôt et la publication. |
+| Kubernetes, Terraform, kind | **Laboratoire préparé.** scripts/lab.sh et infra/main.tf. | Déploiement du classement à valider sur un cluster. |
 | Feast | **Complément proposé par le cours.** Aucun feature store métier identifié. | À envisager si un modèle de classement réutilise les mêmes caractéristiques hors ligne et en service, par exemple la durée vidéo et la disponibilité d’une description. |
 
 ## Exigences complémentaires du cours
 
 | Exigence | Acquis | Travail restant |
 | --- | --- | --- |
-| SQLite pour les prédictions et la version du modèle | Les rapports et observations visuelles sont persistés. La réutilisation des descriptions tient compte de la version du modèle de vision. | Pour la recherche, tracer ensemble la version du classement, le score, le seuil et l’identifiant de prédiction. |
-| Clé API pour les prédictions | Les comptes du studio accèdent à Flask avec un jeton JWT. | Ajouter une clé de service révocable pour les appels automatisés de prédiction, limitée à cet usage. |
+| SQLite pour les prédictions et la version du modèle | Le service de classement journalise les scores et la version du modèle. | Relier les corrections utilisateur aux prédictions. |
+| Clé API pour les prédictions | FastAPI contrôle X-API-Key sur /rank. | Prévoir une rotation documentée. |
 | Modèle de référence simple | La recherche par mots fournit déjà un point de comparaison mesuré. | Conserver cette référence à chaque évaluation et comparer toute nouvelle version sur les mêmes requêtes. |
-| Séparation entraînement, validation et test | Deux petits jeux ont servi aux mesures. Aucune séparation formelle en trois ensembles n’est établie. | Grouper les dérivés d’une même source avant la séparation. Pour un classement appris, entraîner sur le premier lot, régler le seuil sur la validation et réserver le test à la mesure finale. |
-| Promotion et retour arrière | Les modèles locaux sont identifiés. La promotion explicite reste à mettre en place. | Promouvoir une version après validation des scores, puis démontrer le retour à la version précédente sur les mêmes requêtes. |
-| Dérive et arrivée des vraies réponses | Le benchmark dispose de réponses attendues pour la démo. | Simuler un lot plus difficile, enregistrer les prédictions, puis joindre les corrections humaines par identifiant et recalculer les scores. |
+| Séparation entraînement, validation et test | 22 paires de démo pour apprendre, 24 images pour valider et 10 vidéos pour tester. | Annoter les deux lots et préparer une séparation équilibrée par source et par type. |
+| Promotion et retour arrière | Promotion manuelle et alias previous du registre. | Redémarrer le classement et vérifier son empreinte. |
+| Dérive et arrivée des réponses | Simulation et fenêtres de scores, avis reliés aux prédictions. | Évaluer les scores sur suffisamment de corrections humaines. |
 
-## Prochain jalon proposé
+## Validation restante
 
-1. **Construire le jeu d’évaluation.** Annoter des paires requête–fichier, inclure des contre-exemples comme un chat seul pour « chien », séparer les sources, valider les colonnes avec Pandera et figer le corpus avec DVC.
-2. **Rendre le choix du modèle démontrable.** Étendre le [script d’évaluation](scripts/evaluate_selection.py), comparer mots seuls et recherche hybride, puis journaliser les essais avec MLflow. Le livrable est un tableau reproductible montrant les fichiers retrouvés, les erreurs et la latence sur le lot réservé.
-3. **Montrer le cycle de vie complet.** Promouvoir la meilleure version selon des critères fixés à l’avance, simuler une dérive, intégrer les corrections et démontrer un retour arrière. FastAPI et la supervision peuvent ensuite servir à exposer et observer cette version.
-
-**Repères dans le dépôt.** [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Tests](tests/) · [Intégration continue](.github/workflows/ci.yaml) · [Services Docker](compose.yaml)
+Annoter les lots indépendants, mesurer la pertinence du classement, puis vérifier le déploiement en laboratoire sur GitHub Actions.

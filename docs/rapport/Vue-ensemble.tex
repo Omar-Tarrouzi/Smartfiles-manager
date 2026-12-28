@@ -1,0 +1,83 @@
+% Schéma de présentation autonome, format 16:9.
+\documentclass{article}
+\usepackage[paperwidth=36cm,paperheight=20.25cm,margin=0pt]{geometry}
+\usepackage{fontspec,graphicx,tikz}
+\usetikzlibrary{arrows.meta}
+\pagestyle{empty}
+\IfFontExistsTF{Segoe UI}{\setmainfont{Segoe UI}}{\setmainfont{TeX Gyre Heros}}
+\definecolor{Navy}{HTML}{112B39}
+\definecolor{Deep}{HTML}{084B49}
+\definecolor{Sea}{HTML}{006E60}
+\definecolor{Mint}{HTML}{AEEDD4}
+\definecolor{Pale}{HTML}{E3F4EE}
+\definecolor{Sand}{HTML}{FFF0DA}
+\definecolor{Ochre}{HTML}{935008}
+\definecolor{Grey}{HTML}{435F69}
+\definecolor{Cloud}{HTML}{F0F4F6}
+\definecolor{Blue}{HTML}{305A96}
+\definecolor{Ice}{HTML}{E9F0FA}
+\newcommand{\type}[2]{\fontsize{#1}{#2}\selectfont}
+\newcommand{\block}[5]{\fill[#1,rounded corners=8pt](#2,#3)rectangle(#4,#5);}
+\newcommand{\labelat}[5]{\node[anchor=north west,text width=#3cm,text=#4,align=left,inner sep=0pt] at (#1,#2) {#5};}
+\newcommand{\titleline}[3]{\labelat{1.06}{#1}{33.5}{#2}{\type{12}{14}\bfseries #3}}
+\newcommand{\boxat}[7]{\block{#3}{#1}{#2}{#1+5.98}{#2+2.45}
+\labelat{#1+.29}{#2+.23}{5.54}{#4}{\type{9.5}{11}\bfseries #5}
+\labelat{#1+.29}{#2+.78}{5.55}{Navy}{\type{14}{15}\bfseries #6}
+\labelat{#1+.29}{#2+1.51}{5.48}{Grey}{\type{10.4}{12.3}#7}}
+\tikzset{arrow/.style={-{Stealth[length=6pt,width=5pt]},line width=1.35pt,draw=Sea,rounded corners=4pt}}
+\newcommand{\chain}[2]{\foreach \x in {7.03,14.01,20.99,27.97}{\draw[arrow,draw=#2](\x,#1)--(\x+.96,#1);}}
+\newcommand{\logoat}[3]{\node[inner sep=0pt] at (#1,#2) {\includegraphics[width=.76cm]{logos/#3.png}};}
+\begin{document}
+\null\begin{tikzpicture}[remember picture,overlay,x=1cm,y=-1cm]
+\begin{scope}[shift={(current page.north west)}]
+\fill[Navy](0,0)rectangle(36,2.23);
+\labelat{1.02}{.46}{25.6}{white}{\type{24}{27}\bfseries SmartFiles \quad Architecture et cycle de vie du modèle}
+\labelat{1.07}{1.53}{31}{Mint}{\type{10.7}{13}Profil complet sur PC \quad / \quad Les flèches indiquent un appel ou un passage de données. Les étapes optionnelles sont signalées.}
+\node[text=Mint,anchor=east,inner sep=0pt] at (34.95,1.06){\type{10.7}{13}\bfseries 5IAD G1 \quad / \quad Omar Tarrouzi};
+\titleline{2.74}{Sea}{01 \enspace Frontend et backend \quad / \quad Le navigateur passe par le Studio. Seul le service Fichiers modifie les originaux.}
+\boxat{1.05}{3.53}{Pale}{Sea}{STREAMLIT \quad 8502}{Interface web}{Saisie, aperçu et confirmation par l’utilisateur.}
+\boxat{8.03}{3.53}{Pale}{Sea}{FLASK \quad 5000}{Passerelle}{Point d’entrée de l’API. Transmet le jeton JWT.}
+\boxat{15.01}{3.53}{Pale}{Sea}{FLASK \quad 8030}{Fichiers}{Vérifie les droits et les chemins. Seul accès aux originaux.}
+\boxat{21.99}{3.53}{Pale}{Sea}{FLASK \quad 8020}{Catalogue}{Index SQLite, filtres exacts, mots et vecteurs.}
+\boxat{28.97}{3.53}{Pale}{Sea}{FASTAPI \quad 8010}{Classement}{Quatre signaux numériques. Score en parallèle. Accès par clé.}
+\foreach \x/\sym in {6.30/streamlit,13.28/flask,20.26/flask,27.24/flask,34.22/fastapi}{\logoat{\x}{4.24}{\sym}}
+\chain{4.75}{Sea}
+\block{Cloud}{1.05}{6.69}{13.74}{8.46}
+\logoat{1.81}{7.53}{prefect}
+\labelat{2.52}{6.93}{12.04}{Navy}{\type{11.7}{14}\bfseries Ingestion optionnelle \quad Watchdog et Prefect · 4200}
+\labelat{2.52}{7.64}{11.1}{Grey}{\type{10.7}{13}Détecter les changements et suivre les tâches de Fichiers.}
+\draw[arrow,dashed] (13.74,7.55)--(15.62,7.55)--(15.62,6.01);
+\block{Cloud}{16.31}{6.69}{27.97}{8.46}
+\logoat{17.1}{7.53}{ollama}
+\labelat{17.83}{6.93}{10.99}{Navy}{\type{11.7}{14}\bfseries Ollama · 11434 \quad Modèles locaux}
+\labelat{17.83}{7.57}{9.91}{Grey}{\type{10.4}{12}Vision, interprétation des requêtes et vecteurs de texte.}
+\draw[arrow] (18.02,5.98)--(18.02,6.66);
+\draw[arrow] (24.99,5.98)--(24.99,6.66);
+\titleline{8.95}{Blue}{02 \enspace Apprentissage hors ligne \quad / \quad La promotion nécessite une décision humaine}
+\boxat{1.05}{9.75}{Ice}{Blue}{ENTRÉES}{DVC}{Version du corpus et artefacts conservés en local.}
+\boxat{8.03}{9.75}{Ice}{Blue}{CONTRÔLES}{Pandas et Pandera}{Une ligne par paire. Vérification des types et des valeurs.}
+\boxat{15.01}{9.75}{Ice}{Blue}{ENTRAÎNEMENT}{scikit-learn}{Comparer la référence, l’arbre et les régressions logistiques.}
+\boxat{21.99}{9.75}{Ice}{Blue}{EXPÉRIENCES \quad 5050}{MLflow Tracking}{Paramètres, prédictions et métriques des essais.}
+\boxat{28.97}{9.75}{Ice}{Blue}{SÉLECTION}{Model Registry}{Archiver les versions. Activer ou rétablir après examen.}
+\foreach \x/\sym in {6.30/dvc,13.28/pandas,20.26/scikitlearn,27.24/mlflow,34.22/mlflow}{\logoat{\x}{10.46}{\sym}}
+\chain{10.98}{Blue}
+\draw[arrow,draw=Blue] (31.95,9.75)--(31.95,6.04);
+\node[fill=white,text=Blue,text width=5.20cm,align=center] at (31.95,7.86){\type{10.8}{14}\bfseries Activation manuelle\\puis redémarrage};
+\titleline{12.73}{Ochre}{03 \enspace Suivi en continu \quad / \quad Les mesures techniques et les avis utilisateurs répondent à des questions différentes}
+\boxat{1.05}{13.50}{Sand}{Ochre}{SOURCES}{Cinq services}{Disponibilité, compteurs HTTP, scores et avis agrégés.}
+\boxat{8.03}{13.50}{Sand}{Ochre}{LECTURE SEULE \quad 8140}{Relais local}{Interroge les services sans publier leurs clés ni les fichiers.}
+\boxat{15.01}{13.50}{Sand}{Ochre}{DOCKER \quad 9090}{Prometheus}{Collecte les mesures toutes les dix secondes.}
+\boxat{21.99}{13.50}{Sand}{Ochre}{DOCKER \quad 3000}{Grafana}{Affiche les sondes, les erreurs, les avis et la version active.}
+\foreach \x in {7.03,14.01,20.99}{\draw[arrow,draw=Ochre](\x,14.73)--(\x+.96,14.73);}
+\boxat{28.97}{13.50}{Cloud}{Grey}{HORS LIGNE}{Evidently}{Vérifie la détection de dérive sur des scores simulés.}
+\foreach \x/\sym in {6.30/sqlite,13.28/python,20.26/prometheus,27.24/grafana}{\logoat{\x}{14.21}{\sym}}
+\block{Cloud}{1.05}{16.78}{17.68}{19.46}
+\block{Cloud}{18.21}{16.78}{34.95}{19.46}
+\foreach \x/\sym in {2/git,3.12/githubactions,4.24/python,19.16/docker,20.28/terraform,21.40/kubernetes}{\logoat{\x}{18.12}{\sym}}
+\labelat{5.21}{17.17}{12}{Sea}{\type{11.8}{14}\bfseries Intégration continue}
+\labelat{5.21}{17.85}{11.9}{Navy}{\type{10.8}{14}Git versionne le code. GitHub Actions exécute Ruff et pytest. uv et venv isolent les dépendances Python.}
+\labelat{22.35}{17.17}{12}{Sea}{\type{11.8}{14}\bfseries Déploiement}
+\labelat{22.35}{17.85}{12.10}{Navy}{\type{10.8}{14}Docker Compose lance la démo ou la supervision. Le laboratoire utilise Terraform et Kubernetes avec kind.}
+\end{scope}
+\end{tikzpicture}
+\end{document}

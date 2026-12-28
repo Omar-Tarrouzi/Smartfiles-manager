@@ -1,0 +1,17 @@
+{
+  "features": [
+    "semantic",
+    "name_overlap",
+    "description_overlap",
+    "tag_overlap"
+  ],
+  "weights": [
+    1.24292928287229,
+    0.0,
+    0.6340601295346505,
+    1.244104197164111
+  ],
+  "intercept": -1.2534714178592548,
+  "embedding": "qwen3-embedding:0.6b",
+  "threshold": 0.59
+}

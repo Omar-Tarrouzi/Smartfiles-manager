@@ -1,0 +1,19 @@
+\pagehead{3}{03 \quad PARCOURS D’UNE REQUÊTE}
+\titleat{Comment le tri se décide}{Le catalogue représente le dernier inventaire du dossier. Une recherche lit cet instantané. La confirmation vérifie les fichiers sur le disque avant l’opération.}
+\node[anchor=north west,inner sep=0pt] at (1.55,5.62) {\includegraphics[width=17.9cm,trim=0 0 0 6,clip]{studio.png}};
+\noteat{1.59}{14.96}{17.7}{Studio dans la démo Docker, accessible sur \linkto{http://127.0.0.1:18502}{localhost:18502}. La synthèse indique les destinations proposées. Modifier la demande libre invalide le plan en attente.}
+\newcommand{\stepfile}[4]{
+\panel{Pale}{1.55}{#1}{2.53}{#1+.98}
+\midtext{2.04}{#1+.22}{.9}{Sea}{\sz{10.5}{12}\bfseries #2}
+\putt{2.95}{#1+.04}{4.15}{Navy}{\sz{11.4}{14}\bfseries #3}
+\putt{7.13}{#1+.04}{12.25}{Grey}{\sz{10.65}{14.3}#4}}
+\stepfile{16.34}{1}{Inventorier}{Fichiers relève le chemin, le type, la taille, la date et la pagination des PDF. Si cette dernière est inconnue, le document est écarté du filtre de longueur.}
+\ruleat{18.23}
+\stepfile{18.6}{2}{Décrire et indexer}{Sur le PC, Ollama décrit les médias. Les analyses réutilisent les descriptions des fichiers inchangés. Le Catalogue reçoit les métadonnées et garde son index SQLite séparé des originaux.}
+\ruleat{20.46}
+\stepfile{20.86}{3}{Interpréter}{Le Catalogue décompose la demande en trois règles. « Moins de deux pages » impose une page maximum. Pour Mode, un vêtement ou une chaussure suffit. Le sens ne peut pas annuler un filtre strict.}
+\ruleat{22.74}
+\stepfile{23.12}{4}{Prévisualiser}{L’utilisateur peut examiner le contenu, corriger une règle et décocher des résultats. Une collection lie les fichiers, une copie consomme de l’espace et un déplacement change leur chemin.}
+\ruleat{25.01}
+\stepfile{25.38}{5}{Confirmer}{Fichiers contrôle les chemins et les collisions. L’historique détaille le résultat de chaque action. Après une modification physique, actualiser l’inventaire pour retrouver les nouveaux chemins.}
+\pageend

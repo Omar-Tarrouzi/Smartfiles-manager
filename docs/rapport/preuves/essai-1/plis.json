@@ -1,0 +1,34 @@
+{
+  "plis": [
+    {
+      "famille": "chat",
+      "apprentissage": 19,
+      "evaluation": 3,
+      "positifs": 0
+    },
+    {
+      "famille": "chien",
+      "apprentissage": 13,
+      "evaluation": 9,
+      "positifs": 6
+    },
+    {
+      "famille": "skieur",
+      "apprentissage": 19,
+      "evaluation": 3,
+      "positifs": 0
+    },
+    {
+      "famille": "voilier",
+      "apprentissage": 16,
+      "evaluation": 6,
+      "positifs": 2
+    },
+    {
+      "famille": "v\u00e9lo",
+      "apprentissage": 21,
+      "evaluation": 1,
+      "positifs": 1
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+\pagehead{6}{06 \quad TRAÇABILITÉ ET PROTOCOLE}
+\titleat{Comment vérifier le choix du modèle}{MLflow Tracking conserve les paramètres, les mesures et les prédictions de chaque essai. Le registre associe une version au modèle qui peut être activé.}
+\node[anchor=north west,inner sep=0pt] at (1.55,5.64) {\includegraphics[width=17.9cm,height=7.0cm,keepaspectratio]{mlflow.png}};
+\noteat{1.57}{10.23}{17.8}{MLflow local, 28 décembre 2026. Dans \linkto{http://127.0.0.1:5050/\#/experiments/166014559131128103/runs}{SmartFiles-comparaison}, ouvrir l’essai 04. Son fichier \texttt{predictions.csv} permet de vérifier les décisions au seuil de 0,5. Les scores affichés sont arrondis.}
+\foreach \x/\val/\mesureLabel in {1.55/7/Pertinents détectés,6.05/2/Pertinents manqués,10.55/13/Rejets corrects,15.05/0/Fausses alertes}{
+\panel{Cloud}{\x}{11.58}{\x+4.4}{13.76}
+\midtext{\x+2.20}{11.82}{4.3}{Sea}{\sz{17}{19}\bfseries \val}
+\midtext{\x+2.20}{12.87}{4.3}{Grey}{\sz{9.6}{12}\mesureLabel}}
+\sect{14.47}{Que vérifier sur de nouveaux fichiers\,?}
+\txt{1.58}{15.47}{17.72}{Dans Annotation Studio, juger chaque paire sans voir la prédiction. Le protocole fixe les lots par empreinte de fichier avant d’apprendre. Une seule copie par contenu participe au calcul.}
+\foreach \x/\tint/\ink/\stepname/\nb/\media in {1.55/Pale/Sea/Entraînement/165 paires/13 images et 6 vidéos,7.62/Ice/Blue/Validation/52 paires/4 images et 2 vidéos,13.69/Sand/Ochre/Test final/52 paires/4 images et 2 vidéos}{
+\panel{\tint}{\x}{17.12}{\x+5.76}{20.14}
+\putt{\x+.37}{17.47}{5.05}{\ink}{\sz{10.5}{12}\bfseries \stepname}
+\putt{\x+.37}{18.19}{5.05}{Navy}{\sz{16.1}{19}\bfseries \nb}
+\putt{\x+.37}{19.22}{5.2}{Grey}{\sz{10.2}{12}\media}}
+\putt{1.57}{20.68}{17.8}{Sea}{\sz{11.8}{14}\bfseries Choisir sur la validation, mesurer une seule fois sur le test}
+\txt{1.58}{21.48}{17.7}{Le script compare recherche lexicale, recherche hybride, régression logistique, arbre et forêt aléatoire. NDCG@5 récompense les réponses pertinentes placées en tête. À égalité avec l’hybride, on garde l’hybride. Les demandes sans cible servent à compter les fausses alertes.}
+\panel{Cloud}{1.55}{23.92}{19.45}{27.14}
+\putt{1.96}{24.30}{17.03}{Navy}{\sz{11.1}{14}\bfseries Limite à défendre devant le jury}
+\putt{1.96}{25.1}{17.02}{Grey}{\sz{10.45}{14}Ces lots sont préparés. Leurs résultats restent à mesurer. Les questions se répètent entre les lots et deux vidéos par lot laissent peu de choix. Il faudra aussi tester des requêtes inédites, davantage de médias et des scènes proches issues de vidéos différentes.}
+\pageend
