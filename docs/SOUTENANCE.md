@@ -70,8 +70,10 @@ Les ports internes de Compose ne sont pas tous publiés sur Windows. La version 
 | Qualité ML · Evidently et statistiques | Scripts et API disponibles | Deux fenêtres de probabilités permettent de surveiller une dérive. Les corrections tardives permettent de calculer le score de Brier par version. [Dérive](../scripts/drift.py) |
 | Supervision · Prometheus et Grafana | Vérifié sur trois services | Le test Docker a relevé trois cibles et dix panneaux. Le classement reste à instrumenter côté Prometheus. [Configuration](../monitoring/prometheus.yml) |
 | Orchestration · Prefect | Intégré | Le flux suit les analyses et réessaie les appels réseau. Les tâches soumises sont persistées. Les événements en attente sont en mémoire. [Flux](../scripts/ingestion_flow.py) |
-| Infrastructure · kind, Kubernetes et Terraform | Laboratoire à valider | kind crée un cluster local. Terraform décrit le déploiement et le Service Kubernetes du classement. La CI utilise des coefficients de test et une base éphémère. [Laboratoire](../scripts/lab.sh) |
+| Infrastructure · kind, Kubernetes et Terraform | [Déploiement et appels validés](https://github.com/Omar-Tarrouzi/Smartfiles-manager/actions/runs/52385567562/job/162037966850) | kind lance Kubernetes. Terraform crée deux ressources, un déploiement et un service. La CI vérifie la prédiction et l’avis avec des coefficients de test. [Script](../scripts/lab.sh) |
 | Caractéristiques partagées · Feast | Complément non intégré | La même fonction calcule les quatre variables à l’entraînement et à l’inférence. Feast servirait à distribuer des caractéristiques versionnées à plusieurs consommateurs. [Calcul](../smartfiles/ranking.py) |
+
+**Pourquoi le premier essai est-il rouge ?** Dans le [journal du 28 décembre](https://github.com/Omar-Tarrouzi/Smartfiles-manager/actions/runs/52385567562/job/162037966850), les lignes « Apply complete! », « successfully rolled out » et « Ranking and feedback OK » confirment le déploiement, la prédiction et le retour utilisateur. Docker a ensuite échoué à confirmer la suppression du nœud temporaire. Le workflow réessaie désormais cette étape et vérifie l’absence de nœuds restants. Ce laboratoire valide l’intégration du service, indépendamment de la qualité du modèle.
 
 ## 4. Dataset, entraînement et critères de décision
 

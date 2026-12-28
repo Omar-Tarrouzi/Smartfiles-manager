@@ -71,11 +71,11 @@ Le statut « partiel » indique qu’une partie de la ligne est couverte ou que 
 | DVC et stockage local | **Intégré.** scripts/freeze.py sauvegarde le dataset et les artefacts. | Git suit le pointeur dans datasets. Le stockage local conserve les données. |
 | FastAPI | **En place.** Classement en observation avec clé interne. | Valider les critères de promotion. |
 | Docker et Docker Compose | **En place.** Services séparés et volumes privés. | Mesurer le coût mémoire de la pile complète. |
-| GitHub Actions | **Configuré.** CI et déploiement de test du classement sur kind après succès sur main. | Vérifier la première exécution distante. |
+| GitHub Actions | [Six contrôles réussis](https://github.com/Omar-Tarrouzi/Smartfiles-manager/actions/runs/52385567562) sur Ubuntu et Windows avec Python 3.11, 3.12 et 3.14. | Ruff, calcul indépendant des mesures MLflow et tests pytest. |
 | Evidently et contrôles statistiques | **Intégré.** scripts/drift.py compare des distributions de scores. | Examiner les retours tardifs et le score de Brier par version via /evaluation. |
 | Prometheus et Grafana | **Lot 3.** Collecte de trois services et tableau de bord provisionné. | Ajouter le classement et les alertes. |
 | Prefect | **Lot 3.** Le flux fait avancer les tâches depuis une API privée de Fichiers. | Mesurer le délai entre le dépôt et la publication. |
-| Kubernetes, Terraform, kind | **Laboratoire préparé.** scripts/lab.sh et infra/main.tf. | Déploiement du classement à valider sur un cluster. |
+| Kubernetes, Terraform, kind | [Déploiement vérifié dans le laboratoire](https://github.com/Omar-Tarrouzi/Smartfiles-manager/actions/runs/52385567562/job/162037966850). | Terraform crée le déploiement et le service. Le pod vérifie la notation et l’enregistrement d’un avis avec un modèle de test. |
 | Feast | **Complément proposé par le cours.** Aucun feature store métier identifié. | À envisager si un modèle de classement réutilise les mêmes caractéristiques hors ligne et en service, par exemple la durée vidéo et la disponibilité d’une description. |
 
 ## Exigences complémentaires du cours

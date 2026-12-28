@@ -31,5 +31,21 @@ jobs:
         with:
           install_only: true
       - run: bash scripts/lab.sh tests/fixtures/lab_model.json
-      - if: always()
-        run: kind delete cluster --name smartfiles
+      - name: Remove the temporary SmartFiles cluster
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Docker can emit the container exit event after kind has timed out.
+          for delay in 0 5 15; do
+            sleep "$delay"
+            if kind delete cluster --name smartfiles; then
+              nodes=$(docker ps -aq --filter 'label=io.x-k8s.kind.cluster=smartfiles')
+              if [[ -z "$nodes" ]]; then
+                echo "SmartFiles cluster removed"
+                exit 0
+              fi
+            fi
+          done
+          echo "::error::The temporary SmartFiles cluster could not be removed"
+          exit 1
